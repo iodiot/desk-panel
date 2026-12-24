@@ -8,11 +8,12 @@ import java.util.*;
 import org.json.*;
 
 /**
- * Counts of movement, never pictures: how often each of the 32 x 24 cells changed in a day, and how much changed in each five minutes.
+ * Counts of movement, never pictures: how often each of the 32 x 24 cells changed in each quarter of the day (6, 10, 14, 18 to 22),
+ * and how much changed in each five minutes.
  * Stays on the phone, for two weeks.
  */
 final class Heat {
-    private static final int DAYS = 14, SLOTS = 288;
+    private static final int DAYS = 14, SLOTS = 288, PARTS = 4, CELLS = Eyes.W * Eyes.H;
     private final File file;
     private final Map<String, int[][]> days = new TreeMap<>();
     private boolean changed;
@@ -21,7 +22,7 @@ final class Heat {
         file = new File(dir, "heat.json");
         try {
             JSONObject all = new JSONObject(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
-            for (Iterator<String> i = all.keys(); i.hasNext(); ) { String d = i.next(); days.put(d, new int[][] {ints(all.getJSONObject(d), "cells", Eyes.W * Eyes.H), ints(all.getJSONObject(d), "slots", SLOTS)}); }
+            for (Iterator<String> i = all.keys(); i.hasNext(); ) { String d = i.next(); days.put(d, new int[][] {ints(all.getJSONObject(d), "parts", PARTS * CELLS), ints(all.getJSONObject(d), "slots", SLOTS)}); }
         } catch (Exception ignored) { }
     }
 
@@ -34,8 +35,9 @@ final class Heat {
 
     synchronized void add(boolean[] moved, int count) {
         ZonedDateTime now = ZonedDateTime.now(ZoneId.of(Store.ZONE));
-        int[][] day = days.computeIfAbsent(now.toLocalDate().toString(), d -> new int[][] {new int[Eyes.W * Eyes.H], new int[SLOTS]});
-        for (int i = 0; i < moved.length; i++) if (moved[i]) day[0][i]++;
+        int[][] day = days.computeIfAbsent(now.toLocalDate().toString(), d -> new int[][] {new int[PARTS * CELLS], new int[SLOTS]});
+        int part = Math.max(0, Math.min(PARTS - 1, (now.getHour() - 6) / 4));
+        for (int i = 0; i < moved.length; i++) if (moved[i]) day[0][part * CELLS + i]++;
         day[1][(now.getHour() * 60 + now.getMinute()) / 5] += count;
         changed = true;
     }
@@ -58,7 +60,7 @@ final class Heat {
     @Override public synchronized String toString() {
         try {
             JSONObject all = new JSONObject();
-            for (Map.Entry<String, int[][]> d : days.entrySet()) all.put(d.getKey(), new JSONObject().put("cells", new JSONArray(d.getValue()[0])).put("slots", new JSONArray(d.getValue()[1])));
+            for (Map.Entry<String, int[][]> d : days.entrySet()) all.put(d.getKey(), new JSONObject().put("parts", new JSONArray(d.getValue()[0])).put("slots", new JSONArray(d.getValue()[1])));
             return all.toString();
         } catch (JSONException e) { return "{}"; }
     }

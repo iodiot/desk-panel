@@ -113,7 +113,8 @@ final class Eyes {
                 else if (Math.abs(cells[i] - old[i] - shift) > CELL) { moved++; where[i] = true; }
             }
             if (Log.isLoggable("DeskEyes", Log.DEBUG)) Log.d("DeskEyes", "moved " + moved + " shift " + Math.round(shift) + " burnt " + burnt);
-            if (moved >= ENOUGH && shift < 25 && shift > -25) heat.add(asInMirror(where), moved);
+            // Nearly everything at once: the phone itself was picked up.
+            if (moved >= ENOUGH && moved < cells.length / 2 && shift < 25 && shift > -25) heat.add(asInMirror(where), moved);
             // Many cells: a person. A jump of the whole picture: somebody switched the light on.
             // Blinded by the sun it can't tell, so the panel stays on.
             if (moved >= ENOUGH || shift > 25 || burnt > cells.length * 2 / 5) onMove.run();

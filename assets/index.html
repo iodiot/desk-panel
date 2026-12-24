@@ -96,13 +96,14 @@ body.night #night{display:flex}
 .app:before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:linear-gradient(150deg,rgba(var(--edge),.85),rgba(var(--edge),.28) 38%,rgba(var(--edge),.14) 70%,rgba(var(--edge),.38));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .chat{--edge:120,185,235}.holiday{--edge:235,130,105}.event{--edge:150,205,145}.mac{--edge:170,150,235}.mail{--edge:230,175,95}.word{--edge:230,150,200}.news{--edge:115,200,188}
 .mac.waits:before{display:none}
-#week{position:fixed;inset:0;z-index:4;background:#000;display:none;flex-direction:column;justify-content:center;padding:12px 44px}#week.on{display:flex}
+#week{position:fixed;inset:0;z-index:4;background:#000;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility .4s}#week.on{opacity:1;visibility:visible;pointer-events:auto}
+#week .sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:12px 44px;will-change:transform,opacity}#week>*:not(.sheet){z-index:2}
 #week .picture{position:absolute;inset:0;z-index:-1}#week{touch-action:none}#week .picture svg{width:100%;height:100%}#week .picture text{font:25px serif;fill:var(--soft)}#week .picture .now{fill:var(--ink)}#week .picture text.now[x="44"]{font-weight:700}
 #week .close{position:absolute;right:16px;top:12px;width:58px;height:58px;border:0;border-radius:50%;background:#35302a;padding:16px}#week .close svg{width:26px;height:26px;display:block;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
 #week .pages{position:absolute;right:20px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px}#week .pages div{width:9px;height:9px;border-radius:50%;background:#5a5246}#week .pages .on{background:var(--ink)}
-#week:has(.picture){justify-content:flex-start;padding-top:20px}
+#week .sheet:has(.picture){justify-content:flex-start;padding-top:20px}
 #week .title{padding-right:44px;display:flex;align-items:baseline;justify-content:space-between;font:42px/1 serif}#week .title div:last-child{font-size:28px;color:var(--soft)}
-#week .verdict{font-size:25px;line-height:1.1;color:var(--soft);margin:7px 0 6px}
+#week .verdict:empty{display:none}#week .verdict{font-size:25px;line-height:1.1;color:var(--soft);margin:7px 0 6px}
 .key:before{content:'';display:inline-block;width:.5em;height:.5em;border-radius:50%;margin-right:.32em;vertical-align:.06em;background:#6f97c9}.key.work:before{background:#e3a857}
 #week .rows{position:relative}#week .day{position:relative;display:flex;align-items:center;gap:16px;height:36px;font:25px serif;color:var(--soft)}#week .day>div:first-child{width:62px;flex:none}#week .day>div:last-child{width:100px;flex:none;box-sizing:border-box;padding-left:6px;display:grid;grid-template-columns:34px 24px 1fr;font-size:28px;color:var(--ink);white-space:nowrap}#week .amount div:first-child{text-align:right}#week .amount div:nth-child(2){text-align:center}
 #week .today{color:var(--ink);font-weight:700;height:42px}#week .today .strip{--thick:22px}
@@ -232,7 +233,7 @@ const lastDays=from=>[6,5,4,3,2,1,0].map(n=>deskNow()-(n+from)*864e5),weekday=(t
 /** What to take away from the week: against the one before if there is one, else its shape. */
 function verdict(){
   const days=lastDays(0).filter(t=>/[01M]/.test(lineOf(t))),before=lastDays(7).filter(t=>/[01M]/.test(lineOf(t))),sum=l=>l.reduce((n,t)=>n+macTime(lineOf(t)),0),mean=l=>sum(l)/l.length;
-  if(days.length<2)return 'The first days are being collected';
+  if(days.length<2)return '';
   const out=[about(mean(days))+' a day'];
   if(before.length>=4){const d=Math.round((mean(days)-mean(before))/5)*5;out.push(Math.abs(d)<20?'the same as last week':spell(Math.abs(d)<60?Math.abs(d):Math.round(Math.abs(d)/30)*30)+(d>0?' more':' less')+' than last week')}
   else{const top=days.reduce((a,b)=>macTime(lineOf(b))>macTime(lineOf(a))?b:a);out.push('longest on '+weekday(top,'long'))}
@@ -246,9 +247,12 @@ function drawWeek(){
   title.append(el('key work',about(work)+' on the Mac'),el('key',about(all-work)+' nearby'));
   days.forEach((t,n)=>{const line=lineOf(t),d=el('day'+(n===6?' today':''));d.append(el('',weekday(t)),strip(line,n===6,end),amount(/[01M]/.test(line)?allTime(line):null));rows.append(d)});
   marks(end,240).forEach(m=>{const i=document.createElement('i');i.style.left=m/end*100+'%';grid.append(i)});rows.prepend(grid);
-  $('week').replaceChildren(title,el('verdict',verdict()),rows,hourMarks(end,240))}
-// A touch on the figure opens it as well, and every evening it comes by itself, without a sound.
-$('look').onclick=()=>setTimeout(week,50);
+  put(title,el('verdict',verdict()),rows,hourMarks(end,240))}
+// A touch anywhere left of the list opens it as well, and every evening it comes by itself, without a sound.
+const onLeft=x=>x<$('right').getBoundingClientRect().left-10;
+$('panel').addEventListener('click',e=>{if(onLeft(e.clientX))setTimeout(()=>week(),50)});
+/** Sounds belong to the list: the left side and the pages it opens are quiet. */
+function hushed(x,y){const t=document.elementFromPoint(x,y);return!t||!!t.closest('#week')||!!t.closest('#panel')&&onLeft(x)}
 const EVENING='21:30';let summed='';
 function evenings(){const t=time(Date.now()),d=iso(Date.now());if(t!==EVENING||summed===d)return;summed=d;
   if(!document.hidden&&!showing&&!/night|empty/.test(document.body.className)&&present(todayLine()))show()}
@@ -518,7 +522,6 @@ setInterval(()=>{if(!frames.length||cards[at]!=='rain')return;
   if(frame===frames.length-1&&hold++<4)return;hold=0;frame=(frame+1)%frames.length;
   frames.forEach((f,i)=>f.node.classList.toggle('on',i===frame));$('when').textContent='Rain · '+time(frames[frame].time*1000);$('bar').style.width=(frame+1)/frames.length*100+'%'},500);
 setInterval(()=>go(at+1),25000);setInterval(()=>{if(wx){sky();look();curve()}foot()},60000);
-$('stage').onclick=()=>go(at+1);
 function setOffline(){offline=true;if(!updated)$('track').textContent='No data yet';foot()}
 clock();setInterval(()=>{clock();hourly();evenings()},1000);$('pause').onclick=()=>$('pause').className='';
 </script><script src="pause.js"></script><script src="gallery.js"></script></body></html>
