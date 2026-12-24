@@ -20,6 +20,9 @@ public final class MainActivity extends Activity {
     private Store store;
     private final ExecutorService macWork = Executors.newSingleThreadExecutor();
     private volatile String sessions = "[]";
+    private final ExecutorService lookWork = Executors.newSingleThreadExecutor();
+    private volatile boolean looking;
+    private boolean gone;
     private int missed;
     private boolean ready, loading, asking;
     private long nextLoad;
@@ -54,11 +57,11 @@ public final class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/index.html");
     }
 
-    @Override protected void onStart() { super.onStart(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
+    @Override protected void onStart() { super.onStart(); Presence.here(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
     @Override protected void onResume() { super.onResume(); MailListener.onChange = () -> main.post(this::mail); }
     @Override protected void onPause() { MailListener.onChange = null; super.onPause(); }
     @Override protected void onStop() { main.removeCallbacks(tick); super.onStop(); }
-    @Override protected void onDestroy() { work.shutdownNow(); macWork.shutdownNow(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { work.shutdownNow(); macWork.shutdownNow(); lookWork.shutdownNow(); web.destroy(); super.onDestroy(); }
 
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
@@ -72,13 +75,26 @@ public final class MainActivity extends Activity {
         @Override public void run() {
             mail();
             mac();
-            // At night the screen goes off by the phone's own timeout; Morning wakes it.
-            if (Morning.plugged(MainActivity.this) && !Morning.night()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            // At night and with nobody home the screen goes off by the phone's own timeout; Morning and Presence wake it.
+            look();
+            if (Morning.plugged(MainActivity.this) && !Morning.night() && !gone) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             if (!loading && SystemClock.elapsedRealtime() >= nextLoad) load();
             main.postDelayed(this, 20_000);
         }
     };
+
+    private void look() {
+        boolean away = Presence.away();
+        if (away && !gone) Presence.watch(this);
+        gone = away;
+        if (!looking) {
+            looking = true;
+            lookWork.execute(() -> { Presence.look(getApplicationContext()); looking = false; });
+        }
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent e) { Presence.here(); return super.dispatchTouchEvent(e); }
 
     private void mac() {
         if (asking) return;

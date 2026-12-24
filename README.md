@@ -23,6 +23,7 @@ On the phone, allow Desk Panel: calendar, notifications, notification access (Gm
 
 ## Optional
 
+- **Screen off when nobody is home:** put the address of your phone on the Wi-Fi and a number of minutes into the app's `files/home.txt`, for example `192.168.1.20 5`.
 - **App Store Connect:** `./load-key.sh AuthKey_XXXX.p8 ISSUER_ID` puts an API key (Customer Support role) into the app's private storage.
 - **Claude Code sessions:** `mac/install.sh` starts a small helper on the Mac at login. It needs a secret in `mac/token`, and the phone needs `files/mac.json` with `url` and `token`.
 

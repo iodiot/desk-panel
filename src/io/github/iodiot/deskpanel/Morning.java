@@ -26,10 +26,13 @@ public final class Morning extends BroadcastReceiver {
         c.getSystemService(AlarmManager.class).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toInstant().toEpochMilli(), wake);
     }
 
-    @SuppressWarnings("deprecation")
     @Override public void onReceive(Context c, Intent i) {
         plan(c);
-        if (!plugged(c)) return;
+        if (plugged(c)) wake(c);
+    }
+
+    @SuppressWarnings("deprecation")
+    static void wake(Context c) {
         c.getSystemService(PowerManager.class).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "deskpanel:morning").acquire(15_000);
         Boot.open(c);
     }
