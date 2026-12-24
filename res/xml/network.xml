@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain HTTP is only for the Mac at home, by name or by its remembered address; every other address in the code is HTTPS. -->
+<network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>

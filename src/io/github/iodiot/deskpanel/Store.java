@@ -1,0 +1,229 @@
+package io.github.iodiot.deskpanel;
+
+import android.util.Base64;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.*;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.util.*;
+import org.json.*;
+
+/** Collects what the panel shows: public App Store data, plus App Store Connect when a key is loaded. */
+final class Store {
+    private static final String[][] APPS = {
+        {"6845448587", "Pista Sol"}, {"6843608283", "Mindweigh"}, {"6826722530", "Familiar"},
+        {"6826629091", "Talewood"}};
+    private static final String[] COUNTRIES = {"us", "es", "gb", "ua"};
+    // The city on the panel: change these four together.
+    static final String CITY = "Barcelona", ZONE = "Europe/Madrid";
+    private static final double LAT = 41.39, LON = 2.17;
+    private static final String WEATHER = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON
+        + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code"
+        + "&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2&wind_speed_unit=ms&timeformat=unixtime";
+    private static final String RADAR = "https://api.rainviewer.com/public/weather-maps.json";
+    private static final String API = "https://api.appstoreconnect.apple.com/v1/";
+
+    private final File dir;
+
+    Store(File dir) { this.dir = dir; }
+
+    /** An App Store Connect key is on the phone. */
+    boolean keyed() { return new File(dir, "key.p8").exists() && new File(dir, "asc.json").exists(); }
+
+    JSONObject collect() throws Exception {
+        boolean keyed = keyed();
+        String token = null, note = null;
+        if (keyed) {
+            try { token = token(); } catch (Exception e) { note = "App Store Connect key can't be read. Load it again."; }
+        }
+        JSONArray apps = new JSONArray();
+        List<JSONObject> reviews = new ArrayList<>();
+        for (String[] app : APPS) {
+            JSONObject row = new JSONObject().put("name", app[1]);
+            JSONArray found = new JSONObject(get("https://itunes.apple.com/lookup?country=us&id=" + app[0], null)).getJSONArray("results");
+            if (found.length() > 0) {
+                JSONObject r = found.getJSONObject(0);
+                row.put("live", r.optString("version")).put("released", r.optString("currentVersionReleaseDate"))
+                   .put("icon", r.optString("artworkUrl100")).put("rating", r.optDouble("averageUserRating", 0))
+                   .put("ratings", r.optInt("userRatingCount"));
+            }
+            boolean done = false;
+            if (token != null) {
+                try {
+                    row.put("versions", versions(app[0], token));
+                    connectReviews(app, token, reviews);
+                    done = true;
+                } catch (Refused e) {
+                    note = "App Store Connect refused the key (" + e.code + "). Check its role.";
+                }
+            }
+            if (!done && found.length() > 0) publicReviews(app, reviews);
+            apps.put(row);
+        }
+        reviews.sort((a, b) -> b.optString("date").compareTo(a.optString("date")));
+        JSONArray news = new JSONArray();
+        try { news = News.collect(dir); } catch (Exception e) { android.util.Log.w("DeskPanel", "news", e); }
+        return new JSONObject().put("apps", apps).put("news", news).put("holidays", holidays())
+            .put("place", new JSONObject().put("city", CITY).put("zone", ZONE).put("lat", LAT).put("lon", LON))
+            .put("weather", optional(WEATHER)).put("radar", optional(RADAR))
+            .put("reviews", new JSONArray(reviews.subList(0, Math.min(4, reviews.size()))))
+            .put("connected", keyed).put("note", note == null ? "" : note).put("updated", System.currentTimeMillis());
+    }
+
+    /** Public holidays in Catalonia, this year and next; each year is asked for once. */
+    private JSONArray holidays() {
+        JSONArray out = new JSONArray();
+        int year = java.time.LocalDate.now(java.time.ZoneId.of(ZONE)).getYear();
+        for (int y = year; y <= year + 1; y++) {
+            try {
+                File f = new File(dir, "holidays-" + y + ".json");
+                if (!f.exists()) {
+                    String json = get("https://date.nager.at/api/v3/PublicHolidays/" + y + "/ES", null);
+                    new JSONArray(json);
+                    Files.write(f.toPath(), json.getBytes(StandardCharsets.UTF_8));
+                }
+                JSONArray all = new JSONArray(read(f.getName()));
+                for (int i = 0; i < all.length(); i++) {
+                    JSONObject h = all.getJSONObject(i);
+                    JSONArray where = h.optJSONArray("counties");
+                    if (where == null || where.toString().contains("\"ES-CT\"")) out.put(new JSONObject().put("date", h.getString("date")).put("name", h.getString("name")));
+                }
+            } catch (Exception e) { android.util.Log.w("DeskPanel", "holidays " + y, e); }
+        }
+        return out;
+    }
+
+    /** Claude Code sessions from the Mac, or null when it can't be reached. The .local name comes and goes, so its last address is kept. */
+    String mac() {
+        try {
+            JSONObject conf = new JSONObject(read("mac.json"));
+            URL url = new URL(conf.getString("url"));
+            String ip = conf.optString("ip");
+            try {
+                String found = InetAddress.getByName(url.getHost()).getHostAddress();
+                if (!found.equals(ip) && !found.contains(":")) {
+                    ip = found;
+                    Files.write(new File(dir, "mac.json").toPath(), conf.put("ip", ip).toString().getBytes(StandardCharsets.UTF_8));
+                }
+            } catch (UnknownHostException ignored) { }
+            if (ip.isEmpty()) return null;
+            return new JSONArray(get(new URL("http", ip, url.getPort(), url.getFile()).toString(), "X-Token", conf.getString("token"))).toString();
+        } catch (Exception e) { return null; }
+    }
+
+    /** Weather is an extra: without it the rest of the panel still updates. */
+    private static JSONObject optional(String url) {
+        try { return new JSONObject(get(url, null)); }
+        catch (Exception e) { android.util.Log.w("DeskPanel", "skipped " + url, e); return null; }
+    }
+
+    /** The newest version of each platform. */
+    private static JSONArray versions(String id, String token) throws Exception {
+        JSONArray data = new JSONObject(get(API + "apps/" + id + "/appStoreVersions?limit=50", token)).getJSONArray("data");
+        Map<String, JSONObject> newest = new TreeMap<>();
+        for (int i = 0; i < data.length(); i++) {
+            JSONObject a = data.getJSONObject(i).getJSONObject("attributes");
+            String platform = a.optString("platform");
+            JSONObject old = newest.get(platform);
+            if (old == null || a.optString("createdDate").compareTo(old.optString("createdDate")) > 0) newest.put(platform, a);
+        }
+        JSONArray out = new JSONArray();
+        for (Map.Entry<String, JSONObject> e : newest.entrySet()) {
+            JSONObject a = e.getValue();
+            out.put(new JSONObject().put("platform", e.getKey()).put("version", a.optString("versionString"))
+                .put("state", a.optString("appVersionState", a.optString("appStoreState"))));
+        }
+        return out;
+    }
+
+    private static void connectReviews(String[] app, String token, List<JSONObject> out) throws Exception {
+        JSONArray data = new JSONObject(get(API + "apps/" + app[0] + "/customerReviews?sort=-createdDate&limit=4", token)).getJSONArray("data");
+        for (int i = 0; i < data.length(); i++) {
+            JSONObject a = data.getJSONObject(i).getJSONObject("attributes");
+            out.add(review(app[1], a.optInt("rating"), a.optString("title"), a.optString("body"),
+                a.optString("territory"), java.time.OffsetDateTime.parse(a.getString("createdDate")).toInstant().toString()));
+        }
+    }
+
+    private static void publicReviews(String[] app, List<JSONObject> out) {
+        for (String country : COUNTRIES) {
+            try {
+                Object entry = new JSONObject(get("https://itunes.apple.com/" + country + "/rss/customerreviews/id=" + app[0]
+                    + "/sortBy=mostRecent/json", null)).getJSONObject("feed").opt("entry");
+                JSONArray list = entry instanceof JSONArray ? (JSONArray) entry : new JSONArray();
+                if (entry instanceof JSONObject) list.put(entry);
+                for (int i = 0; i < Math.min(4, list.length()); i++) {
+                    JSONObject r = list.getJSONObject(i);
+                    if (!r.has("im:rating")) continue;
+                    out.add(review(app[1], Integer.parseInt(label(r, "im:rating")), label(r, "title"), label(r, "content"),
+                        country.toUpperCase(Locale.ROOT), java.time.OffsetDateTime.parse(label(r, "updated")).toInstant().toString()));
+                }
+            } catch (Exception e) {
+                android.util.Log.w("DeskPanel", "reviews " + app[1] + " " + country, e);
+            }
+        }
+    }
+
+    private static String label(JSONObject o, String key) throws JSONException { return o.getJSONObject(key).getString("label"); }
+
+    private static JSONObject review(String app, int stars, String title, String text, String country, String date) throws JSONException {
+        return new JSONObject().put("app", app).put("stars", stars).put("title", title).put("text", text).put("country", country).put("date", date);
+    }
+
+    static final class Refused extends IOException {
+        final int code;
+        Refused(int code) { super("HTTP " + code); this.code = code; }
+    }
+
+    static String get(String url, String token) throws IOException { return get(url, "Authorization", token == null ? null : "Bearer " + token); }
+
+    static String get(String url, String header, String value) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setUseCaches(false);
+        if (value != null) c.setRequestProperty(header, value);
+        try {
+            int code = c.getResponseCode();
+            if (code == 401 || code == 403) throw new Refused(code);
+            if (code != 200) throw new IOException("HTTP " + code);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            try (InputStream in = c.getInputStream()) { for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n); }
+            return out.toString("UTF-8");
+        } finally { c.disconnect(); }
+    }
+
+    private String token() throws Exception {
+        JSONObject conf = new JSONObject(read("asc.json"));
+        String pem = read("key.p8").replaceAll("-----[A-Z ]+-----", "").replaceAll("\\s", "");
+        PrivateKey key = KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(Base64.decode(pem, Base64.DEFAULT)));
+        long now = System.currentTimeMillis() / 1000;
+        String head = b64(new JSONObject().put("alg", "ES256").put("kid", conf.getString("keyId")).put("typ", "JWT").toString().getBytes(StandardCharsets.UTF_8));
+        String body = b64(new JSONObject().put("iss", conf.getString("issuerId")).put("iat", now - 30).put("exp", now + 900)
+            .put("aud", "appstoreconnect-v1").toString().getBytes(StandardCharsets.UTF_8));
+        Signature s = Signature.getInstance("SHA256withECDSA");
+        s.initSign(key);
+        s.update((head + "." + body).getBytes(StandardCharsets.UTF_8));
+        return head + "." + body + "." + b64(raw(s.sign()));
+    }
+
+    /** JWT wants r and s as 32 bytes each, Java gives DER. */
+    static byte[] raw(byte[] der) {
+        byte[] out = new byte[64];
+        int at = 2;
+        for (int part = 0; part < 2; part++) {
+            int len = der[at + 1], from = at + 2;
+            int skip = Math.max(0, len - 32), size = len - skip;
+            System.arraycopy(der, from + skip, out, part * 32 + 32 - size, size);
+            at = from + len;
+        }
+        return out;
+    }
+
+    private static String b64(byte[] b) { return Base64.encodeToString(b, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP); }
+
+    String read(String name) throws IOException { return new String(Files.readAllBytes(new File(dir, name).toPath()), StandardCharsets.UTF_8); }
+}

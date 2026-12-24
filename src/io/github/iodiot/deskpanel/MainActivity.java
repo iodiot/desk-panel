@@ -1,0 +1,121 @@
+package io.github.iodiot.deskpanel;
+
+import android.app.Activity;
+import android.content.*;
+import android.os.*;
+import android.view.*;
+import android.webkit.*;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.concurrent.*;
+import org.json.JSONObject;
+
+public final class MainActivity extends Activity {
+    private static final long REFRESH = 15 * 60_000, RETRY = 2 * 60_000;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService work = Executors.newSingleThreadExecutor();
+    private WebView web;
+    private Store store;
+    private final ExecutorService macWork = Executors.newSingleThreadExecutor();
+    private volatile String sessions = "[]";
+    private int missed;
+    private boolean ready, loading, asking;
+    private long nextLoad;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        Morning.plan(this);
+        getWindow().setDecorFitsSystemWindows(false);
+        store = new Store(getFilesDir());
+        web = new WebView(this);
+        web.setBackgroundColor(0xFF000000);
+        web.setVerticalScrollBarEnabled(false);
+        web.getSettings().setJavaScriptEnabled(true);
+        // The alert chime plays by itself, as media: the side buttons set its volume.
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
+        // Map tile servers ask apps to name themselves.
+        web.getSettings().setUserAgentString("DeskPanel/1.0 (Android)");
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            @Override public void onPageFinished(WebView v, String url) {
+                ready = true;
+                try { show(store.read("last.json"), false); } catch (Exception ignored) { }
+                main.removeCallbacks(tick);
+                tick.run();
+            }
+        });
+        setContentView(web);
+        String[] missing = java.util.stream.Stream.of(android.Manifest.permission.READ_CALENDAR, "android.permission.POST_NOTIFICATIONS")
+            .filter(x -> checkSelfPermission(x) != android.content.pm.PackageManager.PERMISSION_GRANTED).toArray(String[]::new);
+        if (missing.length > 0) requestPermissions(missing, 1);
+        web.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override protected void onStart() { super.onStart(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
+    @Override protected void onResume() { super.onResume(); MailListener.onChange = () -> main.post(this::mail); }
+    @Override protected void onPause() { MailListener.onChange = null; super.onPause(); }
+    @Override protected void onStop() { main.removeCallbacks(tick); super.onStop(); }
+    @Override protected void onDestroy() { work.shutdownNow(); macWork.shutdownNow(); web.destroy(); super.onDestroy(); }
+
+    @Override public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (!focus) return;
+        WindowInsetsController c = getWindow().getInsetsController();
+        c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        c.hide(WindowInsets.Type.systemBars());
+    }
+
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            mail();
+            mac();
+            // At night the screen goes off by the phone's own timeout; Morning wakes it.
+            if (Morning.plugged(MainActivity.this) && !Morning.night()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (!loading && SystemClock.elapsedRealtime() >= nextLoad) load();
+            main.postDelayed(this, 20_000);
+        }
+    };
+
+    private void mac() {
+        if (asking) return;
+        asking = true;
+        macWork.execute(() -> {
+            String now = store.mac();
+            if (now != null) { sessions = now; missed = 0; }
+            else if (++missed >= 6) sessions = "[]";
+            main.post(() -> { asking = false; if (!isDestroyed()) mail(); });
+        });
+    }
+
+    /** Shown over the lock screen too, so the panel stays readable after the night. */
+    private void mail() {
+        if (!ready) return;
+        web.evaluateJavascript("setFeed(" + JSONObject.quote(MailListener.read(getFilesDir())) + ","
+            + JSONObject.quote(Agenda.read(this).toString()) + ",false)", null);
+        web.evaluateJavascript("setLive(" + JSONObject.quote(MailListener.unread) + "," + JSONObject.quote(sessions) + ")", null);
+    }
+
+    private void load() {
+        loading = true;
+        work.execute(() -> {
+            String json = null;
+            try {
+                json = store.collect().toString();
+                Files.write(new File(getFilesDir(), "last.json").toPath(), json.getBytes(StandardCharsets.UTF_8));
+            } catch (Exception e) { android.util.Log.w("DeskPanel", "refresh", e); }
+            final String result = json;
+            main.post(() -> {
+                loading = false;
+                nextLoad = SystemClock.elapsedRealtime() + (result == null ? RETRY : store.keyed() ? REFRESH / 3 : REFRESH);
+                if (isDestroyed()) return;
+                if (result == null) web.evaluateJavascript("setOffline()", null); else show(result, true);
+            });
+        });
+    }
+
+    private void show(String json, boolean fresh) { web.evaluateJavascript("render(" + JSONObject.quote(json) + "," + fresh + ")", null); }
+}

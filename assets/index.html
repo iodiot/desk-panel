@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--ink:#f2e6d3;--soft:#a89a86;--line:#2a241d;--good:#8fbf8a;--wait:#e3a857;--bad:#e07a62;--rain:#7fb2d6}
+*{box-sizing:border-box;margin:0}
+body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;overflow:hidden;-webkit-user-select:none}
+#panel{height:100vh;padding:20px 44px 18px 52px;display:grid;grid-template-columns:260px 1fr;grid-template-rows:100%;gap:0 40px;transition:transform 2s}
+#left{display:flex;flex-direction:column;min-height:0;min-width:0}
+#top{display:grid;grid-template-columns:auto 1fr;align-items:center}
+#date{grid-column:1/3}
+#sky{justify-self:center;height:60px}#sky svg{height:60px;display:block}
+#look{display:flex;align-items:center;gap:22px;margin-top:14px;padding-left:4px}
+#look svg{height:98px;flex:none}
+#look .small{font-size:15px;white-space:nowrap}
+#clock{font:62px/1 serif;letter-spacing:-1px}
+#date{white-space:nowrap;font:17px serif;color:var(--soft)}
+#stage{flex:1;min-height:0;position:relative;margin-top:14px}
+.card{position:absolute;inset:0;opacity:0;transition:opacity 1s;display:flex;flex-direction:column}
+.card.on{opacity:1}
+#dots:empty{display:none}#dots{display:flex;gap:7px;height:6px;margin-top:12px}
+#dots i{width:6px;height:6px;border-radius:3px;background:var(--line)}#dots i.on{background:var(--soft)}
+#deg{font:60px/1 serif;margin-bottom:4px}
+#curve svg{width:100%;height:100%;overflow:visible}
+#curve text{font:13px sans-serif;fill:var(--soft)}#curve .peak{font:17px serif;fill:var(--ink)}
+.rain{color:var(--rain)}
+#rain{border-radius:20px;overflow:hidden;background:#0b0b0b}
+#map,#map div{position:absolute;inset:0}#map img{position:absolute;width:256px;height:256px}
+#map .base{filter:url(#duo)}
+#map .town{position:absolute;inset:auto;font-size:12px;color:#cdbfa9;transform:translate(7px,-50%);white-space:nowrap;text-shadow:0 0 4px #000}
+#map .town:before{content:'';position:absolute;left:-9px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:2px;background:#cdbfa9}
+#map .home{color:var(--ink);font-size:14px;transform:translate(10px,-50%)}#map .home:before{display:none}
+#bar{position:absolute;left:0;bottom:0;height:3px;background:var(--rain);transition:width .3s}
+#map .frame{opacity:0}#map .frame.on{opacity:.85}
+#pin{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:5px;background:var(--ink);box-shadow:0 0 0 4px #0008}
+#when{position:absolute;left:14px;top:10px;font-size:15px;text-shadow:0 0 6px #000}
+#credit{position:absolute;right:12px;bottom:6px;font-size:9px;color:var(--soft)}
+#right{display:flex;flex-direction:column;min-width:0;min-height:0}
+#feed{touch-action:none;flex:1;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 40px),transparent)}
+@keyframes roll{to{transform:translateY(-50%)}}
+#track.roll{animation:roll linear infinite;will-change:transform}
+#track.hold{animation-play-state:paused}
+.item .main>div:nth-child(2){display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:16px}
+.item .main>div:first-child{font-size:13px;color:var(--soft)}
+.holiday .icon{color:var(--bad)}.chat .icon{color:var(--rain)}.word .icon{color:#e59ac6}.mac .icon{color:#b3a0e6;font:15px monospace}.mac.busy .icon,.mac.busy .states{color:var(--good)}
+.event .icon{color:var(--good)}.mail .icon{color:var(--wait)}.news .icon{color:#6fc0b6}
+.item .states{font-size:13px;color:var(--soft);align-self:flex-start;padding-top:3px}
+.app{display:flex;align-items:center;gap:13px;padding:9px 14px 9px 11px;margin-bottom:7px;border-radius:18px;background:#16130f}
+#track{display:flow-root}
+.app .icon{background:#0006}
+.chat{background:#10263a}.holiday{background:#33160f}.event{background:#16291a}.mac{background:#201a33}.mail{background:#2e210d}.word{background:#33142a}.news{background:#0d2a2a}
+.icon{width:40px;height:40px;border-radius:10px;background:var(--line);display:grid;place-items:center;font:20px serif;color:var(--soft);overflow:hidden;flex:none}
+.icon img{width:100%;height:100%;opacity:.85}
+.main{flex:1;min-width:0}.small{font-size:13px;color:var(--soft)}
+.states{text-align:right;font-size:15px}
+.good{color:var(--good)}.wait{color:var(--wait)}.bad{color:var(--bad)}.none{color:var(--soft)}
+#foot{padding-top:10px}#foot:empty{display:none}
+.review{padding:8px 0;border-bottom:1px solid var(--line)}.review:last-child{border:0}
+.stars{color:var(--wait);letter-spacing:2px}
+.text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#alert{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;justify-content:center;padding:30px 60px;background:#000;--glow:#3b8fd0}
+#alert.on{display:flex}
+#alert:before{content:'';position:absolute;inset:0;background:var(--glow);opacity:.22;animation:breathe 4s ease-in-out infinite}
+#alert.wink:before{animation:wink 1.1s ease-in-out infinite}
+@keyframes wink{0%,100%{opacity:.12}50%{opacity:.85}}
+@keyframes breathe{0%,100%{opacity:.16}50%{opacity:.34}}
+#alert>*{position:relative}
+#alert .who{font:30px serif;color:var(--ink);opacity:.85;margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#alert .what{font-size:64px;line-height:1.12;font-weight:500;color:#fff;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+#alert .what.mid{font-size:46px;-webkit-line-clamp:4}#alert .what.long{font-size:33px;-webkit-line-clamp:6}
+#alert .left{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#fff;opacity:.7;transform-origin:left}
+@keyframes left{to{transform:scaleX(0)}}
+</style></head><body><svg width="0" height="0" style="position:absolute"><filter id="duo" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation=".7"/><feColorMatrix values="-2 0 2 0 .5 -2 0 2 0 .5 -2 0 2 0 .5 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.227 0.227 0.227 0.227 0.227 0.227 0.227 0.227 0.059 0.059 0.059"/><feFuncG type="table" tableValues="0.196 0.196 0.196 0.196 0.196 0.196 0.196 0.196 0.125 0.125 0.125"/><feFuncB type="table" tableValues="0.161 0.161 0.161 0.161 0.161 0.161 0.161 0.161 0.169 0.169 0.169"/></feComponentTransfer></filter></svg><div id="panel">
+<div id="left"><div id="top"><div id="clock"></div><div id="sky"></div><div id="date"></div></div><div id="look"></div>
+<div id="stage">
+<div class="card" id="curve"></div>
+<div class="card" id="rain"><div id="map"></div><div id="pin"></div><div id="when"></div><div id="bar"></div><div id="credit">© OpenStreetMap contributors · RainViewer</div></div>
+<div class="card" id="reviews"></div></div><div id="dots"></div></div>
+<div id="right"><div id="feed"><div id="track" class="small">Loading…</div></div><div id="foot" class="small"></div></div></div>
+<div id="alert"><div class="who"></div><div class="what"></div><div class="left"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const el=(cls,text)=>{const e=document.createElement('div');e.className=cls;if(text!=null)e.textContent=text;return e};
+const STATES={READY_FOR_SALE:['On sale','good'],READY_FOR_DISTRIBUTION:['On sale','good'],WAITING_FOR_REVIEW:['Waiting for review','wait'],IN_REVIEW:['In review','wait'],
+PENDING_DEVELOPER_RELEASE:['Approved, release it','good'],PENDING_APPLE_RELEASE:['Approved','good'],PROCESSING_FOR_APP_STORE:['Processing','wait'],PROCESSING_FOR_DISTRIBUTION:['Processing','wait'],
+PREPARE_FOR_SUBMISSION:['In preparation','none'],READY_FOR_REVIEW:['Ready to submit','none'],REJECTED:['Rejected','bad'],METADATA_REJECTED:['Metadata rejected','bad'],INVALID_BINARY:['Invalid build','bad'],DEVELOPER_REJECTED:['Withdrawn','none']};
+const PLATFORMS={IOS:'iOS',MAC_OS:'Mac',TV_OS:'TV',VISION_OS:'Vision'};
+const time=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:zone});
+const day=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:zone});
+let apps=[],mail=[],news=[],events=[],holidays=[],chats=[],mac=[],locked=false,fed=false,built='';
+let zone='Europe/Madrid',place=null,wx=null,cards=[],at=0,frames=[],frame=0;
+let updated=0,note='',offline=false;
+function foot(){
+  const when=updated?(day(updated)===day(Date.now())?'':day(updated)+', ')+time(updated):'';
+  // Silent while all is well: only a lost connection, old data or a key problem is worth a line.
+  const old=updated&&Date.now()-updated>45*60000;
+  $('foot').textContent=[offline||old?(when?(offline?'Offline · data from ':'Data from ')+when:'No connection. Check Wi-Fi.'):'',note].filter(Boolean).join(' · ');
+}
+function clock(){
+  const n=new Date();$('clock').textContent=time(n);
+  $('date').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:zone});
+  // Small drift against AMOLED burn-in.
+  const m=Math.floor(n/60000);$('panel').style.transform=`translate(${[0,3,6,3,0,-3,-6,-3][m%8]}px,${[0,4,8,12,8,4][Math.floor(m/8)%6]}px)`;
+}
+function render(json,fresh){
+  const d=JSON.parse(json);updated=d.updated;note=d.note;offline=false;
+  watchApps(apps,d.apps);apps=d.apps;news=d.news||[];holidays=d.holidays||[];build();
+  $('reviews').replaceChildren(el('','Reviews'),...d.reviews.slice(0,3).map(r=>{
+    const e=el('review'),head=el('small');const s=document.createElement('span');s.className='stars';s.textContent='★'.repeat(r.stars);
+    head.append(s,` ${r.app} · ${r.country} · ${day(r.date)}`);e.append(head,el('text',r.title+(r.text?'. '+r.text:'')));return e}));
+  place=d.place;wx=d.weather||null;if(place)zone=place.zone;
+  if(wx){sky();look();curve()}
+  if(d.radar&&place)radar(d.radar);
+  reviews=d.reviews.length>0;deck();foot();
+}
+function appRow(a){
+  const row=el('app'),icon=el('icon',a.name[0]);
+  if(a.icon){const i=new Image();i.onload=()=>icon.replaceChildren(i);i.src=a.icon}
+  const main=el('main');main.append(el('',a.name),el('small',a.live?a.live+' since '+day(a.released)+(a.ratings?` · ★ ${a.rating.toFixed(1)} (${a.ratings})`:''):'Not on the US store yet'));
+  const states=el('states'),told=fromMail(a);
+  if(a.versions)a.versions.forEach(v=>{const s=STATES[v.state]||[v.state.toLowerCase().replaceAll('_',' '),'none'];
+    states.append(el(s[1],s[0]),el('small',(PLATFORMS[v.platform]||v.platform)+' '+v.version))});
+  else if(told.length)told.forEach(t=>states.append(el(t.tone,t.state),el('small',t.platform+' · '+day(t.time))));
+  else states.append(el(a.live?'good':'none',a.live?'On sale':'—'));
+  row.append(icon,main,states);return row}
+/** Apple mails every status change: the newest one per platform wins over the public store data. */
+function status(m){
+  let x;
+  if(x=m.subject.match(/^The status of your \((.+?)\) app, (.+), is now ["“](.+?)["”]/)){
+    const s=STATES[x[3].toUpperCase().replaceAll(' ','_')]||[x[3],'none'];return{platform:x[1],app:x[2],state:s[0],tone:s[1],time:m.time}}
+  if(x=m.subject.match(/^Review of your (.+) \((.+?)\) submission is complete/))return{platform:x[2],app:x[1],state:'Approved',tone:'good',time:m.time};
+  if(x=m.subject.match(/^There['’]s an issue with your (.+) \((.+?)\) submission/))return{platform:x[2],app:x[1],state:'Needs a fix',tone:'bad',time:m.time};
+  return null}
+function fromMail(a){const by={};mail.map(status).filter(s=>s&&s.app.startsWith(a.name)&&(!a.released||s.time>Date.parse(a.released))).forEach(s=>{if(!by[s.platform]||by[s.platform].time<s.time)by[s.platform]=s});return Object.values(by)}
+const WORDS=[["madrugar","рано вставать","Mañana tengo que madrugar.","Завтра мне рано вставать."],["sobremesa","посиделки за столом после еды","La sobremesa duró dos horas.","После обеда мы просидели за столом два часа."],["aprovechar","использовать с толком","Hay que aprovechar el sol.","Надо пользоваться солнцем."],["quedar","договориться о встрече","¿Quedamos a las siete?","Встретимся в семь?"],["estrenar","обновить, надеть впервые","Hoy estreno zapatillas.","Сегодня я впервые надел новые кроссовки."],["el recado","поручение, мелкое дело","Tengo que hacer unos recados.","Мне надо сделать пару дел."],["el puente","мост; длинные выходные","Nos vamos de puente.","Уезжаем на длинные выходные."],["agobiarse","перегружаться, нервничать","No te agobies, hay tiempo.","Не нервничай, время есть."],["la pereza","лень","Me da pereza salir.","Мне лень выходить."],["la manta","плед, одеяло","Peli y manta.","Кино под пледом."],["apetecer","хотеться","¿Te apetece un café?","Хочешь кофе?"],["el enchufe","розетка; связи, блат","¿Dónde hay un enchufe?","Где тут розетка?"],["mudarse","переезжать","Nos mudamos en marzo.","Мы переезжаем в марте."],["la factura","счёт за услуги","Ha llegado la factura de la luz.","Пришёл счёт за свет."],["de sobra","с избытком","Tenemos tiempo de sobra.","У нас полно времени."],["echar de menos","скучать","Te echo de menos.","Я по тебе скучаю."],["la cita previa","предварительная запись","¿Tiene cita previa?","Вы записаны?"],["el trámite","оформление бумаг","Es un trámite rápido.","Это быстрая формальность."],["arreglar","чинить, приводить в порядок","Ya he arreglado el error.","Я уже исправил ошибку."],["probar","пробовать","Prueba esta tortilla.","Попробуй эту тортилью."],["la ola","волна","Las olas son altas hoy.","Сегодня высокие волны."],["el atasco","пробка на дороге","Hay atasco en la Ronda.","На Ронде пробка."],["el ayuntamiento","мэрия","El ayuntamiento cierra a las dos.","Мэрия закрывается в два."],["empatar","сыграть вничью","Han empatado a dos.","Они сыграли два-два."],["la revancha","реванш","Quiero la revancha.","Хочу реванш."],["la pala","ракетка для падела; лопата","Me he comprado una pala nueva.","Я купил новую ракетку."],["la pista","корт; подсказка","Dame una pista.","Дай подсказку."],["abrigarse","тепло одеваться","Abrígate, hace frío.","Оденься теплее, холодно."],["la llovizna","морось","Solo es una llovizna.","Это просто морось."],["la resaca","похмелье; отлив","Tengo resaca.","У меня похмелье."],["el ruido","шум","Hay mucho ruido en la calle.","На улице очень шумно."],["tardar","занимать время, задерживаться","¿Cuánto tarda el tren?","Сколько идёт поезд?"],["enterarse","узнать, быть в курсе","No me he enterado de nada.","Я ничего не понял."],["darse cuenta","заметить, осознать","No me di cuenta.","Я не заметил."],["la rebaja","скидка","Las rebajas empiezan en enero.","Распродажи начинаются в январе."],["la propina","чаевые","¿Dejamos propina?","Оставим чаевые?"],["guay","классно","¡Qué guay!","Как круто!"],["majo","милый, приятный","Tu vecino es muy majo.","Твой сосед очень приятный."],["la caña","бокал разливного пива","Ponme una caña.","Налей мне пива."],["el chollo","выгодная находка","Este piso es un chollo.","Эта квартира просто находка."],["currar","вкалывать, работать (разг.)","Hoy curro hasta tarde.","Сегодня работаю допоздна."],["la vuelta","сдача; возвращение; прогулка","¿Damos una vuelta?","Прогуляемся?"],["el casero","хозяин квартиры","El casero no contesta.","Хозяин квартиры не отвечает."],["la avería","поломка","Hay una avería en el metro.","В метро поломка."],["ahorrar","экономить, копить","Ahorro para un viaje.","Коплю на поездку."],["el villancico","рождественская песня","Los niños cantan villancicos.","Дети поют рождественские песни."],["la uva","виноград","En Nochevieja comemos doce uvas.","В новогоднюю ночь едят двенадцать виноградин."]];
+const HOLIDAYS={"New Year's Day": "Новый год", "Epiphany": "День волхвов (Reyes)", "Good Friday": "Страстная пятница", "Easter Monday": "Пасхальный понедельник", "Labour Day": "День труда", "St. John's Day": "Сан-Жоан", "Assumption": "Успение", "National Day of Catalonia": "Диада, день Каталонии", "National Day of Spain": "Национальный день Испании", "All Saints Day": "День всех святых", "Constitution Day": "День конституции", "Immaculate Conception": "Непорочное зачатие", "Christmas Day": "Рождество", "St. Stephen's Day": "Сан-Эстеве"};
+const iso=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:zone});
+/** Holidays from today to three days ahead, so there is time to shop. */
+function holidayRows(){
+  const now=Date.now();return[0,1,2,3].flatMap(n=>holidays.filter(h=>h.date===iso(now+n*864e5)).map(h=>{
+    const d=new Date(h.date+'T12:00Z').toLocaleDateString('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'});
+    const row=item('holiday',(['Сегодня','Завтра','Послезавтра'][n]||'Через три дня')+', '+d,(HOLIDAYS[h.name]||h.name)+'. Большинство магазинов закрыто'+(n===1?', купи продукты сегодня':''),'');
+    row.firstChild.textContent=+h.date.slice(8);return row}))}
+function wordRow(){const w=WORDS[Math.floor(Date.parse(iso(Date.now()))/864e5)%WORDS.length];
+  const row=item('word','Слово дня',w[0]+': '+w[1],'');row.children[1].append(el('small',w[2]+' '+w[3]));row.firstChild.textContent='Ñ';return row}
+const chatRow=t=>item('chat','Telegram · '+t.name+(t.count>1?` · ${t.count} сообщ.`:''),t.text||'Новое сообщение',when(t.time));
+const span=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'только что':m<60?m+' мин':Math.floor(m/60)+' ч '+m%60+' мин'};
+const macState=m=>m.busy?'работает '+span(Date.now()-m.since).replace('только что','меньше минуты'):'ждёт тебя';
+function macRow(m){const row=item('mac'+(m.busy?' busy':''),'Claude Code · '+m.project,m.name,macState(m));row.dataset.mac=m.id;row.firstChild.textContent='>_';return row}
+/** Session states change in place, without waiting for the end of a lap. */
+/** Full-screen alerts: a minute each, winking for the first ten seconds; a touch closes them. */
+const GLOW={chat:'#2f86c8',good:'#3f9a4c',wait:'#c98a2b',bad:'#c8432f',none:'#8a7a66',mac:'#7a5cd6',event:'#3f9a4c'},started=Date.now();
+let showing=null,queue=[],ending,calm,told=new Set(),chatKeys=null,rang={},busy={};
+function announce(a){
+  if(showing&&showing.id===a.id)return open(a,true);
+  const i=queue.findIndex(q=>q.id===a.id);if(i>=0)queue[i]=a;else queue.push(a);
+  if(!showing)nextAlert();else if(Date.now()-showing.at>15000)nextAlert();else{clearTimeout(ending);ending=setTimeout(nextAlert,15000-(Date.now()-showing.at))}
+}
+/** One soft bell: higher for good and ordinary news, lower for trouble. */
+let audio,hush;
+async function chime(low){
+  try{
+    audio=audio||new AudioContext();await audio.resume();
+    const t=audio.currentTime+.05;
+    (low?[[330,0],[262,.16]]:[[784,0],[1175,.13]]).forEach(([f,d])=>[[1,.42],[2,.16],[3,.05]].forEach(([k,v])=>{
+      const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f*k;
+      g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d+1.3);
+      o.connect(g).connect(audio.destination);o.start(t+d);o.stop(t+d+1.35)}));
+    clearTimeout(hush);hush=setTimeout(()=>audio.suspend(),3000);
+  }catch(e){console.warn('chime',e)}
+}
+function nextAlert(){clearTimeout(ending);clearTimeout(calm);showing=null;const a=queue.shift();if(a)open(a);else $('alert').className=''}
+function open(a,same){
+  const box=$('alert'),[who,what,left]=box.children;who.textContent=a.who;what.textContent=a.what;
+  what.className='what'+(a.what.length>110?' long':a.what.length>45?' mid':'');box.style.setProperty('--glow',a.glow);
+  const ms=queue.length?15000:60000;showing={id:a.id,at:Date.now()};
+  if(!same){chime(a.glow===GLOW.bad);box.className='on wink';calm=setTimeout(()=>box.classList.remove('wink'),10000)}
+  left.style.animation='none';void left.offsetWidth;left.style.animation=`left ${ms}ms linear forwards`;
+  clearTimeout(ending);ending=setTimeout(nextAlert,ms);
+}
+function dropAlert(id){queue=queue.filter(q=>q.id!==id);if(showing&&showing.id===id)nextAlert()}
+$('alert').onclick=nextAlert;
+const recent=t=>t>started&&Date.now()-t<180000;
+function watchChats(){
+  const keys=new Map(chats.map(c=>[c.name,c.count+'|'+c.text]));
+  if(chatKeys)chats.forEach(c=>{const id='chat:'+c.name;
+    if(chatKeys.get(c.name)===keys.get(c.name)||!recent(c.time))return;
+    // A lively chat rings once in three minutes; while it is on screen only the text changes.
+    if(!(showing&&showing.id===id)&&Date.now()-(rang[id]||0)<180000)return;
+    rang[id]=Date.now();announce({id,who:'Telegram · '+c.name,what:c.text||'Новое сообщение',glow:GLOW.chat})});
+  if(chatKeys)[...chatKeys.keys()].filter(n=>!keys.has(n)).forEach(n=>{dropAlert('chat:'+n);delete rang['chat:'+n]});
+  chatKeys=keys;
+}
+function watchMac(){mac.forEach(m=>{
+  if(m.busy){busy[m.id]=m.since;dropAlert('mac:'+m.id)}
+  else if(busy[m.id]){const ms=Date.now()-busy[m.id];delete busy[m.id];
+    if(ms>180000)announce({id:'mac:'+m.id,who:'Claude Code · '+m.project,what:m.name+': готово, ждёт тебя',glow:GLOW.mac})}})}
+/** With an App Store Connect key: a version whose state changed since the last look. */
+function watchApps(was,now){now.forEach(a=>{
+  const old=was.find(o=>o.name===a.name);if(!old||!old.versions||!a.versions)return;
+  a.versions.forEach(v=>{const o=old.versions.find(x=>x.platform===v.platform);if(o&&o.state===v.state&&o.version===v.version)return;
+    const s=STATES[v.state]||[v.state.toLowerCase().replaceAll('_',' '),'none'];if(s[1]==='none')return;
+    announce({id:'app:'+a.name+v.platform,who:'App Store · '+a.name+' · '+(PLATFORMS[v.platform]||v.platform)+' '+v.version,what:s[0],glow:GLOW[s[1]]})})})}
+function watchFeed(){
+  mail.forEach(m=>{const x=status(m),key='mail:'+m.subject+m.time;if(!x||told.has(key)||!recent(m.time))return;told.add(key);
+    announce({id:key,who:'App Store · '+x.app+' · '+x.platform,what:x.state,glow:GLOW[x.tone]||GLOW.none})});
+  events.forEach(e=>{const left=e.begin-Date.now(),key='event:'+e.title+e.begin;if(e.allDay||left<=0||left>9e5||told.has(key))return;told.add(key);
+    announce({id:key,who:'Календарь · '+time(e.begin)+(e.place?' · '+e.place:''),what:e.title,glow:GLOW.event})});
+}
+let heard=0,jumped=0;
+function setLive(t,m){chats=JSON.parse(t);mac=JSON.parse(m);watchChats();watchMac();
+  document.querySelectorAll('[data-mac]').forEach(e=>{const x=mac.find(v=>v.id===e.dataset.mac);e.classList.toggle('busy',!!x&&x.busy);e.lastChild.textContent=x?macState(x):'закрыта'});
+  // A new message starts the list over, so it shows at the top at once; in a lively chat, once a minute at most.
+  const newest=Math.max(0,...chats.map(c=>c.time)),jump=!held&&newest>heard&&Date.now()-jumped>60000;
+  if(jump){heard=newest;jumped=Date.now()}build(jump)}
+const when=t=>day(t)===day(Date.now())?time(t):day(t);
+function item(kind,head,text,side){const row=el('app item '+kind),main=el('main');main.append(el('',head),el('',text));
+  row.append(el('icon',(head[0]||'?').toUpperCase()),main,el('states',side));return row}
+function eventRow(e){
+  const utc=new Date(e.begin).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:e.allDay?'UTC':zone});
+  const today=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:zone});
+  const row=item('event',(utc===today?'Today':utc)+(e.place?' · '+e.place:''),e.title,e.allDay?'All day':time(e.begin));
+  row.firstChild.textContent=utc.match(/\d+/)[0];return row}
+/** Two copies of the list roll up without a stop. New content waits for the end of a lap, so nothing jumps. */
+function build(now){
+  if(!apps.length||!fed)return;
+  const fresh=mail.filter(m=>Date.now()-m.time<3*864e5&&!status(m)).slice(0,12);
+  const key=JSON.stringify([holidays.length,chats,mac.map(m=>m.id+m.name),apps,news,fresh,events,locked,apps.map(fromMail),day(Date.now())]);if(key===built)return;
+  const t=$('track');if(t.classList.contains('roll')&&!now)return;built=key;
+  const rows=()=>[...(locked?[]:chats.map(chatRow)),...holidayRows(),...(locked?[]:[...events.map(eventRow),...mac.map(macRow)]),...(locked?[]:fresh.map(m=>item('mail',m.from,m.subject,when(m.time)))),
+    wordRow(),...news.map(n=>item('news',n.source,n.title,when(n.time))),...apps.map(appRow)];
+  t.className='';t.replaceChildren(...rows());
+  const h=t.scrollHeight;if(h<=$('feed').clientHeight)return;
+  t.append(...rows());t.style.animationDuration=h/SPEED+'s';void t.offsetHeight;t.className='roll';
+}
+$('track').addEventListener('animationiteration',()=>{if(!held)build(true)});
+function setFeed(m,e,isLocked){const changed=!fed||isLocked!==locked;fed=true;mail=JSON.parse(m);events=JSON.parse(e);locked=isLocked;watchFeed();build(changed)}
+/** A finger moves the list both ways, with a glide; five seconds after the last touch it rolls on from there. */
+const SPEED=16;let held=false,grip=null,glide=0,resume;
+function shift(px){
+  const a=$('track').getAnimations()[0];if(!a)return;
+  const lap=a.effect.getComputedTiming().duration,t=a.currentTime,n=Math.floor(t/lap);
+  a.currentTime=n*lap+(((t-n*lap+px/SPEED*1000)%lap)+lap)%lap;
+}
+function letGo(){clearTimeout(resume);resume=setTimeout(()=>{held=false;$('track').classList.remove('hold')},5000)}
+$('feed').addEventListener('pointerdown',e=>{
+  cancelAnimationFrame(glide);clearTimeout(resume);held=true;$('track').classList.add('hold');
+  grip={y:e.clientY,at:e.timeStamp,v:0};$('feed').setPointerCapture(e.pointerId)});
+$('feed').addEventListener('pointermove',e=>{
+  if(!grip)return;const d=grip.y-e.clientY,ms=Math.max(1,e.timeStamp-grip.at);if(!d)return;
+  shift(d);grip={y:e.clientY,at:e.timeStamp,v:.6*d/ms+.4*grip.v}});
+const lift=e=>{
+  if(!grip)return;let v=e.timeStamp-grip.at>80?0:grip.v,last=performance.now();grip=null;letGo();
+  const step=now=>{const ms=now-last;last=now;shift(v*ms);v*=Math.exp(-ms/350);if(Math.abs(v)>.02)glide=requestAnimationFrame(step);letGo()};
+  if(Math.abs(v)>.02)glide=requestAnimationFrame(step)};
+$('feed').addEventListener('pointerup',lift);$('feed').addEventListener('pointercancel',lift);
+let reviews=false;
+function deck(){
+  const id=cards[at];cards=[wx&&'curve',rainy&&'rain',reviews&&'reviews'].filter(Boolean);
+  $('dots').replaceChildren(...(cards.length>1?cards:[]).map(()=>document.createElement('i')));go(Math.max(0,cards.indexOf(id)));
+}
+function go(n){at=cards.length?n%cards.length:0;document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.id===cards[at]));
+  [...$('dots').children].forEach((x,i)=>x.classList.toggle('on',i===at))}
+/** The sky right now. Rain, snow and storms come first, then a strong wind, then clouds. */
+function skyKind(code,wind){return code>=95?'storm':code>=71&&code<=77||code===85||code===86?'snow':code>=51?'rain':wind>=8?'wind':code>=45?'fog':code===3?'cloud':code>=1?'partly':'clear'}
+function skyIcon(kind,day){
+  const rays=(x,y,a,b)=>[...Array(8).keys()].map(i=>{const t=i*Math.PI/4;return`M${x+a*Math.cos(t)} ${y+a*Math.sin(t)}L${x+b*Math.cos(t)} ${y+b*Math.sin(t)}`}).join('');
+  const sun=(x,y,k)=>`<circle cx="${x}" cy="${y}" r="${k}" fill="#e3a857"/><path d="${rays(x,y,k*1.4,k*1.85)}" stroke="#e3a857" stroke-width="3.4" stroke-linecap="round"/>`;
+  const moon=(x,y,k)=>`<path d="M${x+k*.25} ${y-k}A${k} ${k} 0 1 0 ${x+k} ${y+k*.35}A${k*.82} ${k*.82} 0 0 1 ${x+k*.25} ${y-k}z" fill="#f2e6d3"/>`;
+  const star=(x,y)=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#f2e6d3"/>`;
+  const cloud=(y,c)=>`<path transform="translate(0 ${y})" d="M18 44a10 10 0 0 1-1-20 14 14 0 0 1 27-4 12 12 0 0 1 4 24z" fill="${c}"/>`;
+  const light='#cfc6b8',dark='#8d8a88',line=(d,c)=>`<path d="${d}" stroke="${c}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
+  const body={
+    clear:day?sun(32,32,14):moon(31,33,19)+star(50,14)+star(56,25),
+    partly:(day?sun(43,20,10):moon(43,19,12))+cloud(10,light),
+    cloud:`<g transform="translate(14 -6) scale(.8)">${cloud(6,dark)}</g>`+cloud(10,light),
+    fog:cloud(-4,light)+line('M12 48h34M20 57h34','#8d8a88'),
+    rain:cloud(-4,light)+line('M20 47l-4 10M33 47l-4 10M46 47l-4 10','#7fb2d6'),
+    snow:cloud(-4,light)+[[17,50],[31,50],[45,50],[24,59],[38,59]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.8" fill="#dcecf7"/>`).join(''),
+    storm:cloud(-4,dark)+'<path d="M35 34L24 49h8l-4 13 14-18h-8l5-10z" fill="#e3a857"/>',
+    wind:line('M8 24h30a7.500 7.500 0 1 0-7-10M8 35h43a7.500 7.500 0 1 1-7 10M8 46h20a6 6 0 1 1-5 9','#cfc6b8')}[kind];
+  return `<svg viewBox="0 0 64 64">${body}</svg>`;
+}
+function sky(){
+  const n=Date.now()/1000,c=wx.current,day=wx.daily.sunrise.some((t,i)=>n>=t&&n<wx.daily.sunset[i]);
+  $('sky').innerHTML=skyIcon(skyKind(c.weather_code,c.wind_speed_10m),day);
+}
+/** What to wear: up to 13° is a winter jacket, 15° no longer is, 17° without wind a windbreaker. */
+function outfit(t,wind,wet){
+  const f=Math.round(t-Math.max(0,wind-4)*.7),kind=f<5?'cold':f<14?'winter':f<20?'wind':f<24?'top':'tee';
+  const name={cold:'Jacket and hat',winter:'Winter jacket',wind:'Windbreaker',top:'Long sleeves',tee:'T-shirt'}[kind];
+  return{kind,wet,name};
+}
+function figure({kind,wet}){
+  const skin='#e8c3a0',arm=(c,w)=>`<path d="M27 34L19 56M53 34L61 56" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
+  const hands=`<circle cx="18" cy="60" r="4" fill="${skin}"/><circle cx="62" cy="60" r="4" fill="${skin}"/>`;
+  const legs=kind==='tee'?`<path d="M34 62V90M46 62V90" stroke="${skin}" stroke-width="7"/><path d="M28 56h24v17h-10l-2-8-2 8H28z" fill="#6d7f95"/>`:`<path d="M34 60V90M46 60V90" stroke="#5c6b80" stroke-width="10"/>`;
+  const shoes='<path d="M25 96q0-7 7-7h7v7zM41 96v-7h7q7 0 7 7z" fill="#f2e6d3"/>';
+  const head=`<path d="M36 20h8v9h-8z" fill="${skin}"/><circle cx="40" cy="14" r="9.5" fill="${skin}"/><path d="M30 14a10 10 0 0 1 20 0q-5-5-11-4-6 0-9 4z" fill="#7a5238"/>`;
+  const puffy='<rect x="22" y="27" width="36" height="38" rx="10" fill="#d0694a"/><path d="M23 39h34M22 51h36" stroke="#a54d34" stroke-width="2"/><path d="M40 28v37" stroke="#f2e6d3" stroke-width="1.6"/><rect x="29" y="22" width="22" height="9" rx="4.5" fill="#a54d34"/>';
+  const wear={
+    winter:arm('#d0694a',13)+puffy,
+    cold:arm('#d0694a',13)+puffy+'<rect x="28" y="22" width="24" height="8" rx="4" fill="#e3a857"/><path d="M46 27v15" stroke="#e3a857" stroke-width="6" stroke-linecap="round"/>',
+    wind:arm('#5aa39a',8.5)+'<path d="M27 28h26q3 0 3 4v30H24V32q0-4 3-4z" fill="#5aa39a"/><path d="M24 41h32" stroke="#f2e6d3" stroke-width="4"/><path d="M40 28v34" stroke="#2f6660" stroke-width="1.6"/><path d="M31 29l3-6h12l3 6-9 4z" fill="#2f6660"/>',
+    top:arm('#e3a857',8)+'<path d="M27 28h26q3 0 3 4v30H24V32q0-4 3-4z" fill="#e3a857"/><path d="M34 28q6 6 12 0" fill="'+skin+'"/>',
+    tee:arm(skin,6)+'<path d="M28 28h24l9 12-6 5-2-3v18H27V42l-2 3-6-5z" fill="#8fbf8a"/><path d="M34 28q6 6 12 0" fill="'+skin+'"/>'}[kind];
+  const hat=kind==='cold'?'<path d="M29 11a11 11 0 0 1 22 0z" fill="#7fb2d6"/><rect x="28" y="9" width="24" height="5" rx="2.5" fill="#f2e6d3"/><circle cx="40" cy="-1" r="3" fill="#f2e6d3"/>':'';
+  const umbrella=wet?'<path d="M62 62V-8" stroke="#a89a86" stroke-width="2.4"/><path d="M30 6Q34-16 62-16T94 6q-5-4-11 0-5-4-10.500 0-5-4-10.500 0-5-4-10.500 0-5-4-10.500 0-6-4-11.500 0z" fill="#7fb2d6"/>':'';
+  return `<svg viewBox="${wet?'8 -18 88 116':'8 -6 64 104'}">${legs}${shoes}${head}${wear}${hands}${hat}${umbrella}</svg>`;
+}
+function look(){
+  const h=wx.hourly,now=Date.now()/1000,next=n=>h.time.map((t,i)=>i).filter(i=>h.time[i]>now&&h.time[i]<now+n*3600);
+  const t=Math.min(wx.current.temperature_2m,...next(3).map(i=>h.temperature_2m[i]));
+  const wet=wx.current.weather_code>=51||next(6).some(i=>h.precipitation_probability[i]>=40);
+  const o=outfit(t,wx.current.wind_speed_10m,wet);const text=el('');text.append(el('',Math.round(wx.current.temperature_2m)+'°'),el('small',o.name));text.firstChild.id='deg';
+  if(wx.current.wind_speed_10m>=6)text.append(el('small','Wind '+Math.round(wx.current.wind_speed_10m)+' m/s'));
+  $('look').innerHTML=figure(o);$('look').append(text);
+}
+/** Three past hours, dimmed, then the next eleven: warm by day, blue by night, with only the turning points named. */
+function curve(){
+  const h=wx.hourly,now=Date.now()/1000,end=now+11*3600,W=$('stage').clientWidth,H=$('stage').clientHeight,base=H-20;
+  const p=[];h.time.forEach((t,i)=>{if(t>=now-3*3600&&t<=end&&Math.abs(t-now)>900)p.push([t,h.temperature_2m[i],t<now?0:h.precipitation_probability[i]])});
+  p.push([now,wx.current.temperature_2m,0]);p.sort((a,b)=>a[0]-b[0]);const me=p.findIndex(a=>a[0]===now),from=p[0][0],to=p[p.length-1][0];
+  const v=p.map(a=>a[1]),lo=Math.min(...v),hi=Math.max(...v),X=t=>6+(W-12)*(t-from)/(to-from),Y=t=>base-28-(base-58)*(t-lo)/Math.max(4,hi-lo);
+  const q=p.map(a=>[X(a[0]),Y(a[1])]);let d='M'+q[0];
+  for(let i=0;i<q.length-1;i++){const a=q[i-1]||q[i],b=q[i],c=q[i+1],e=q[i+2]||c;d+=`C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6} ${c}`}
+  const sun=[...wx.daily.sunrise.map(t=>[t,1]),...wx.daily.sunset.map(t=>[t,0])].sort((a,b)=>a[0]-b[0]),turn=sun.find(a=>a[0]>now&&a[0]<to);
+  const past=sun.filter(a=>a[0]<=from).pop(),tone=on=>on?'#e3a857':'#5f7fa8';let on=past?past[1]:0;
+  let stops=`<stop offset="0" stop-color="${tone(on)}"/>`;sun.filter(a=>a[0]>from&&a[0]<to).forEach(a=>{const x=X(a[0])/W;stops+=`<stop offset="${Math.max(0,x-.05)}" stop-color="${tone(on)}"/><stop offset="${x+.05}" stop-color="${tone(a[1])}"/>`;on=a[1]});
+  const next=v.slice(me),hiAt=me+next.indexOf(Math.max(...next)),loAt=me+next.indexOf(Math.min(...next)),nx=q[me][0],clampX=x=>Math.min(W-16,Math.max(14,x));
+  const mark=(i,up)=>i===me||Math.abs(v[i]-v[me])<1.5?'':`<circle cx="${q[i][0]}" cy="${q[i][1]}" r="3.5" fill="#f2e6d3"/><text class="peak" text-anchor="middle" x="${clampX(q[i][0])}" y="${q[i][1]+(up?-11:21)}">${Math.round(v[i])}°</text>`;
+  const at=(x,t)=>`<text text-anchor="middle" x="${Math.min(W-18,Math.max(18,x))}" y="${H-3}">${t}</text>`;
+  const wet=p.filter(a=>a[2]>=20),most=wet.reduce((a,b)=>!a||b[2]>a[2]?b:a,null);
+  let out=wet.map(a=>`<rect x="${X(a[0])-6}" y="${base-a[2]*.4}" width="12" height="${a[2]*.4}" rx="4" fill="#7fb2d6" opacity=".75"/>`).join('');
+  if(turn){const x=X(turn[0]);out+=`<path d="M${x-7} ${base}a7 7 0 0 1 14 0z" fill="#e3a857"/>`+(Math.abs(x-nx)>40?at(x,time(turn[0]*1000)):'')}
+  const free=x=>Math.abs(x-nx)>40&&(!turn||Math.abs(x-X(turn[0]))>46);
+  if(hiAt>me&&free(q[hiAt][0])&&v[hiAt]-v[me]>=1.5)out+=at(q[hiAt][0],time(p[hiAt][0]*1000));
+  if(most&&free(X(most[0]))&&Math.abs(X(most[0])-q[hiAt][0])>46)out+=at(X(most[0]),most[2]+'%').replace('<text','<text style="fill:#7fb2d6"');
+  $('curve').innerHTML=`<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="tone" gradientUnits="userSpaceOnUse" x1="0" x2="${W}" y1="0" y2="0">${stops}</linearGradient><linearGradient id="fall" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fade"><rect width="${W}" height="${base}" fill="url(#fall)"/></mask></defs>
+  <path d="${d}L${q[q.length-1][0]} ${base}L${q[0][0]} ${base}z" fill="url(#tone)" mask="url(#fade)"/><path d="M0 ${base}H${W}" stroke="#2a241d"/><path d="${d}" fill="none" stroke="url(#tone)" stroke-width="3" stroke-linecap="round"/><rect x="-4" y="0" width="${nx+4}" height="${base-1}" fill="#000" opacity=".62"/>${out}${mark(hiAt,true)}${mark(loAt,false)}
+  <path d="M${nx} ${q[me][1]}V${base}" stroke="#f2e6d3" stroke-width="1.5" stroke-dasharray="2 4"/><circle cx="${nx}" cy="${q[me][1]}" r="11" fill="#f2e6d3" opacity=".22"/><circle cx="${nx}" cy="${q[me][1]}" r="6" fill="#f2e6d3"/>${at(nx,'Now').replace('<text','<text style="fill:#f2e6d3"')}</svg>`;
+}
+const TOWNS=[['Barcelona',41.39,2.17],['Girona',41.98,2.82],['Tarragona',41.12,1.25],['Lleida',41.62,.62],['Zaragoza',41.65,-.89],['Andorra',42.51,1.52],['Perpignan',42.69,2.89],['Castelló',39.99,-.04]];
+function radar(r){
+  const w=$('stage').clientWidth,h=$('stage').clientHeight,la=place.lat*Math.PI/180;
+  // Radar tiles are zoom 6; the base map takes zoom 7 at half size, so it stays sharp and lines up.
+  const layer=(cls,Z,S,url)=>{const d=el(cls),N=2**Z*S,L=(place.lon+180)/360*N-w/2,T=(1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*N-h/2;
+    for(let x=Math.floor(L/S);x*S<L+w;x++)for(let y=Math.floor(T/S);y*S<T+h;y++){const i=new Image();i.src=url(x,y);i.style.cssText=`left:${x*S-L}px;top:${y*S-T}px;width:${S}px;height:${S}px`;d.append(i)}return d};
+  frames=r.radar.past.map(f=>({time:f.time,node:layer('frame',6,256,(x,y)=>`${r.host}${f.path}/512/6/${x}/${y}/2/1_1.png`)}));frame=0;
+  const X=o=>(o+180)/360*64*256,Y=a=>{a*=Math.PI/180;return(1-Math.log(Math.tan(a)+1/Math.cos(a))/Math.PI)/2*64*256};
+  const towns=TOWNS.map(([n,a,o])=>{const e=el('town'+(n===place.city?' home':''),n);e.style.left=X(o)-X(place.lon)+w/2+'px';e.style.top=Y(a)-Y(place.lat)+h/2+'px';return e});
+  $('map').replaceChildren(layer('base',7,128,(x,y)=>`https://tile.openstreetmap.org/7/${x}/${y}.png`),...frames.map(f=>f.node),...towns);
+  // The card joins the round only when there is rain on the map.
+  const last=frames[frames.length-1];rainy=false;
+  if(last)Promise.all([...last.node.children].map(i=>new Promise(ok=>{const c=new Image();c.crossOrigin='anonymous';c.onload=()=>ok([c,i]);c.onerror=()=>ok(null);c.src=i.src}))).then(all=>{
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');
+    all.filter(Boolean).forEach(([c,i])=>g.drawImage(c,parseFloat(i.style.left),parseFloat(i.style.top),256,256));
+    const d=g.getImageData(0,0,w,h).data;let n=0;for(let k=3;k<d.length;k+=4)if(d[k]>40)n++;
+    share=n/(w*h);rainy=share>.01;deck()}).catch(e=>console.warn('radar',e));
+}
+let hold=0,rainy=false,share=0;
+setInterval(()=>{if(!frames.length||cards[at]!=='rain')return;
+  if(frame===frames.length-1&&hold++<4)return;hold=0;frame=(frame+1)%frames.length;
+  frames.forEach((f,i)=>f.node.classList.toggle('on',i===frame));$('when').textContent='Rain · '+time(frames[frame].time*1000);$('bar').style.width=(frame+1)/frames.length*100+'%'},500);
+setInterval(()=>go(at+1),25000);setInterval(()=>{if(wx){sky();look();curve()}foot()},60000);
+$('stage').onclick=()=>go(at+1);
+function setOffline(){offline=true;if(!updated)$('track').textContent='No data yet';foot()}
+clock();setInterval(clock,1000);
+</script></body></html>

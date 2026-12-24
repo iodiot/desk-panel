@@ -1,0 +1,35 @@
+# Desk Panel
+
+Turns a spare Android phone into a desk display: clock, weather, what to wear, and a rolling list of what matters today.
+
+- **Left:** clock, current sky, temperature, a figure dressed for the weather, and a line for the next hours with sunset and rain. A rain radar joins in when there is rain nearby.
+- **Right:** Telegram chats, public holidays, calendar, open Claude Code sessions, mail, a Spanish word of the day, headlines translated into Russian, and App Store status. Drag to scroll; it rolls on after five seconds.
+- **Alerts:** a private message, an App Store decision, a finished session or an event in 15 minutes fills the screen for a minute with a soft chime.
+- **Night:** the screen sleeps from 22:00 to 06:00 while the phone is charging.
+
+Plain Java and one HTML page, no libraries. Android 11 or later.
+
+## Build
+
+Needs the Android SDK (platform 36, build-tools 36.0.0) and JDK 21 on a Mac.
+
+```bash
+./build.sh install
+```
+
+The first build makes its own signing key, `panel.keystore`. Keep it: updates must be signed with the same one.
+
+On the phone, allow Desk Panel: calendar, notifications, notification access (Gmail and Telegram), and "Appear on top" (to open after a restart).
+
+## Optional
+
+- **App Store Connect:** `./load-key.sh AuthKey_XXXX.p8 ISSUER_ID` puts an API key (Customer Support role) into the app's private storage.
+- **Claude Code sessions:** `mac/install.sh` starts a small helper on the Mac at login. It needs a secret in `mac/token`, and the phone needs `files/mac.json` with `url` and `token`.
+
+## Make it yours
+
+City, coordinates, time zone and apps are at the top of `Store.java`; night hours are in `Morning.java`; clothing rules and words are in `assets/index.html`.
+
+## Data
+
+Weather by [Open-Meteo](https://open-meteo.com), radar by [RainViewer](https://www.rainviewer.com), map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, holidays by [Nager.Date](https://date.nager.at), translation by [MyMemory](https://mymemory.translated.net). Mail, messages and calendar stay on the phone.
