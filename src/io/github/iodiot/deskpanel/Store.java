@@ -20,7 +20,7 @@ final class Store {
     static final String CITY = "Barcelona", ZONE = "Europe/Madrid";
     private static final double LAT = 41.39, LON = 2.17;
     private static final String WEATHER = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON
-        + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code"
+        + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m"
         + "&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2&wind_speed_unit=ms&timeformat=unixtime";
     private static final String RADAR = "https://api.rainviewer.com/public/weather-maps.json";
     private static final String API = "https://api.appstoreconnect.apple.com/v1/";
@@ -67,7 +67,7 @@ final class Store {
         try { news = News.collect(dir); } catch (Exception e) { android.util.Log.w("DeskPanel", "news", e); }
         return new JSONObject().put("apps", apps).put("news", news).put("holidays", holidays())
             .put("place", new JSONObject().put("city", CITY).put("zone", ZONE).put("lat", LAT).put("lon", LON))
-            .put("weather", optional(WEATHER)).put("radar", optional(RADAR))
+            .put("weather", optional(WEATHER, "weather")).put("radar", optional(RADAR, "radar"))
             .put("reviews", new JSONArray(reviews.subList(0, Math.min(4, reviews.size()))))
             .put("connected", keyed).put("note", note == null ? "" : note).put("updated", System.currentTimeMillis());
     }
@@ -113,10 +113,11 @@ final class Store {
         } catch (Exception e) { return null; }
     }
 
-    /** Weather is an extra: without it the rest of the panel still updates. */
-    private static JSONObject optional(String url) {
+    /** Weather is an extra: when a request fails, the last answer stays and the rest of the panel still updates. */
+    private JSONObject optional(String url, String name) {
         try { return new JSONObject(get(url, null)); }
-        catch (Exception e) { android.util.Log.w("DeskPanel", "skipped " + url, e); return null; }
+        catch (Exception e) { android.util.Log.w("DeskPanel", "skipped " + url, e); }
+        try { return new JSONObject(read("last.json")).optJSONObject(name); } catch (Exception e) { return null; }
     }
 
     /** The newest version of each platform. */

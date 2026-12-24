@@ -9,7 +9,7 @@ import org.json.*;
 
 /** The newest posts of public Telegram channels: files/channels.txt lists them, one name a line. Their web pages need no account. */
 final class News {
-    private static final int POSTS = 3;
+    private static final int POSTS = 2;
     /** Giveaways and paid posts. */
     private static final Pattern AD = Pattern.compile("розіграш|розыгрыш|#реклама|#ad\\b|на правах реклам|промокод", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
