@@ -251,8 +251,8 @@ function drawWeek(){
 // A touch anywhere left of the list opens it as well, and every evening it comes by itself, without a sound.
 const onLeft=x=>x<$('right').getBoundingClientRect().left-10;
 $('panel').addEventListener('click',e=>{if(onLeft(e.clientX))setTimeout(()=>week(),50)});
-/** Sounds belong to the list: the left side and the pages it opens are quiet. */
-function hushed(x,y){const t=document.elementFromPoint(x,y);return!t||!!t.closest('#week')||!!t.closest('#panel')&&onLeft(x)}
+/** Sounds belong to the list: the left side, and a touch that closes a message or a page, are quiet. */
+function hushed(x,y){const t=document.elementFromPoint(x,y);return!t||!!t.closest('#week,#alert,#pause')||!!t.closest('#panel')&&onLeft(x)}
 const EVENING='21:30';let summed='';
 function evenings(){const t=time(Date.now()),d=iso(Date.now());if(t!==EVENING||summed===d)return;summed=d;
   if(!document.hidden&&!showing&&!/night|empty/.test(document.body.className)&&present(todayLine()))show()}
