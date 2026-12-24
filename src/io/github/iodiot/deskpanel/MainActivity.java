@@ -71,7 +71,7 @@ public final class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/index.html");
     }
 
-    @Override protected void onStart() { super.onStart(); Presence.here(); seen = SystemClock.elapsedRealtime(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
+    @Override protected void onStart() { super.onStart(); if (gone) diary.nobodySince(); Presence.here(); seen = SystemClock.elapsedRealtime(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
     @Override protected void onResume() { super.onResume(); MailListener.onChange = () -> main.post(this::mail); }
     @Override protected void onPause() { MailListener.onChange = null; super.onPause(); }
     @Override protected void onStop() { eyes.close(); main.removeCallbacks(tick); if (Morning.night()) NightWatch.plan(this); super.onStop(); }

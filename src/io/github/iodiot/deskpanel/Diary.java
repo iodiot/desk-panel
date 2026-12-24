@@ -41,6 +41,18 @@ final class Diary {
         } catch (Exception e) { android.util.Log.w("DeskPanel", "diary", e); }
     }
 
+    /** The screen slept because nobody was at home: those minutes were empty, not unknown. */
+    void nobodySince() {
+        try {
+            ZonedDateTime now = ZonedDateTime.now(ZoneId.of(Store.ZONE));
+            String day = now.toLocalDate().toString();
+            if (!days.has(day)) return;
+            char[] line = days.getString(day).toCharArray();
+            for (int m = now.getHour() * 60 + now.getMinute() - 1; m >= 0 && line[m] == '.'; m--) line[m] = '0';
+            days.put(day, new String(line));
+        } catch (Exception e) { android.util.Log.w("DeskPanel", "diary", e); }
+    }
+
     private List<String> keys() { List<String> k = new ArrayList<>(); days.keys().forEachRemaining(k::add); return k; }
 
     @Override public String toString() { return days.toString(); }
