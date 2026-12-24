@@ -131,7 +131,11 @@ public final class MainActivity extends Activity {
         }
     }
 
-    @Override public boolean dispatchTouchEvent(MotionEvent e) { if (e.getActionMasked() == MotionEvent.ACTION_DOWN && !empty && !Morning.night()) sounds.touch();
+    @Override public boolean dispatchTouchEvent(MotionEvent e) { if (e.getActionMasked() == MotionEvent.ACTION_DOWN && ready && !empty && !Morning.night()) {
+            // The figure and the week it opens are quiet.
+            float k = getResources().getDisplayMetrics().density;
+            web.evaluateJavascript("!document.elementFromPoint(" + e.getX() / k + "," + e.getY() / k + ")?.closest('#look,#week')", loud -> { if ("true".equals(loud)) sounds.touch(); });
+        }
         Presence.here(); moved = true; someone(); return super.dispatchTouchEvent(e); }
 
     private void mac() {
