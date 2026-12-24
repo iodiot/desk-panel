@@ -36,6 +36,7 @@ On the phone, allow Desk Panel: calendar, notifications, notification access (Gm
 - **Telegram channels:** names of public channels, one a line, in the app's `files/channels.txt`.
 - **An empty room:** if the camera is allowed, the panel goes black after ten minutes without movement in front of it, a touch, or work on the Mac, and lights up when somebody comes in. Frames are compared in memory as 32 x 24 grey cells and never stored or sent.
 - **Diary:** the same signs, minute by minute, make a card with the hours spent at the desk today; a touch on it or on the figure opens the last seven days, and at 21:30 they come up by themselves for a minute. It stays on the phone for sixty days.
+- **Touch sounds:** `mac/sounds.py load folder` puts your own short sounds on the phone; a touch plays a random one, at most once in thirty seconds. `mac/sounds.py cut recording.m4a folder` cuts a recording into phrases.
 - **App Store Connect:** `./load-key.sh AuthKey_XXXX.p8 ISSUER_ID` puts an API key (Customer Support role) into the app's private storage.
 - **Claude Code sessions and battery levels:** `mac/install.sh` starts a small helper on the Mac at login. `mac/pauses.py add pack.json` adds new items for the hourly minute. The helper needs a secret in `mac/token`, and the phone needs `files/mac.json` with `url` and `token`.
 

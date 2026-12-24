@@ -29,6 +29,7 @@ public final class MainActivity extends Activity {
     private int missed;
     private Eyes eyes;
     private Diary diary;
+    private Sounds sounds;
     private volatile boolean moved;
     private volatile long seen = SystemClock.elapsedRealtime();
     private long patience = 10 * 60_000;
@@ -43,6 +44,7 @@ public final class MainActivity extends Activity {
         getWindow().setDecorFitsSystemWindows(false);
         store = new Store(getFilesDir());
         diary = new Diary(getFilesDir());
+        sounds = new Sounds(getFilesDir());
         eyes = new Eyes(getApplicationContext(), () -> { seen = SystemClock.elapsedRealtime(); moved = true; if (empty) main.post(this::light); });
         try { patience = (long) (Double.parseDouble(store.read("empty.txt").trim()) * 60_000); } catch (Exception ignored) { }
         web = new WebView(this);
@@ -129,7 +131,8 @@ public final class MainActivity extends Activity {
         }
     }
 
-    @Override public boolean dispatchTouchEvent(MotionEvent e) { Presence.here(); moved = true; someone(); return super.dispatchTouchEvent(e); }
+    @Override public boolean dispatchTouchEvent(MotionEvent e) { if (e.getActionMasked() == MotionEvent.ACTION_DOWN && !empty && !Morning.night()) sounds.touch();
+        Presence.here(); moved = true; someone(); return super.dispatchTouchEvent(e); }
 
     private void mac() {
         if (asking) return;
