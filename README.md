@@ -13,7 +13,7 @@ Turns a spare Android phone into a desk display: clock, weather, what to wear, a
 - **Left:** clock, current sky, temperature, a figure dressed for the weather, and a line for the next hours that says what changes and when. From 20:00 it is about tomorrow. A rain radar joins in when there is rain nearby.
 - **Right:** Telegram chats, public holidays, calendar, open Claude Code sessions, battery levels of the Mac and its headphones, mail, a Spanish word of the day, posts of public Telegram channels, and App Store status. Drag to scroll; it rolls on after five seconds.
 - **Alerts:** a private message, an App Store decision, a finished session or an event in 15 minutes fills the screen for a minute with a soft thump.
-- **Every hour**, from 7:00 to 21:00: a minute with a quote, a formula or a piece of code.
+- **Every hour**, from 7:00 to 21:00: a minute with a quote, a formula or a piece of code. Over a thousand are built in (`assets/stock.js`), enough for ten weeks without a repeat.
 - **Night:** the screen sleeps from 22:00 to 06:00 while the phone is charging. If the Mac is in use, it shows only the time, in the faintest light.
 
 Plain Java and one HTML page, no libraries. Android 11 or later.
@@ -38,7 +38,7 @@ On the phone, allow Desk Panel: calendar, notifications, notification access (Gm
 - **Diary:** the same signs, minute by minute, make a card with the hours spent at the desk today; a touch on it or anywhere on the left side opens four pages: the last seven days, a heat map of the room, movement by half-hours, and the days as ridges. At 21:30 they come up by themselves. The heat map is made of counts per cell, never of pictures. It is kept on the phone, a small file a day, and copied to the Mac every hour if the helper is installed; `mac/restore.sh` brings the copies back.
 - **Touch sounds:** `mac/sounds.py load folder` puts your own short sounds on the phone; a touch plays a random one, at most once in thirty seconds. `mac/sounds.py cut recording.m4a folder` cuts a recording into phrases.
 - **App Store Connect:** `./load-key.sh AuthKey_XXXX.p8 ISSUER_ID` puts an API key (Customer Support role) into the app's private storage.
-- **Claude Code sessions and battery levels:** `mac/install.sh` starts a small helper on the Mac at login. `mac/pauses.py add pack.json` adds new items for the hourly minute. The helper needs a secret in `mac/token`, and the phone needs `files/mac.json` with `url` and `token`.
+- **Claude Code sessions and battery levels:** `mac/install.sh` starts a small helper on the Mac at login. `mac/pauses.py add pack.json` adds new items for the hourly minute, `stock` instead of `add` builds them into the app. The helper needs a secret in `mac/token`, and the phone needs `files/mac.json` with `url` and `token`.
 
 ## Make it yours
 

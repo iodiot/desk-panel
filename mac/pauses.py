@@ -3,6 +3,7 @@
 
   pauses.py add pack.json     check the pack; if every item is fine, add it
   pauses.py used              everything shown or waiting so far, one line each
+  pauses.py stock pack.json   check the pack; if every item is fine, build it into the app (assets/stock.js)
 
 A pack is a list of {"kind": "Quote" | "Formula" | "Code", "body": "...", "note": "..."}.
 """
@@ -10,7 +11,8 @@ import json, pathlib, re, sys
 
 HOME = pathlib.Path.home() / "Library/Application Support/DeskPanel"
 PACK, USED = HOME / "pauses.json", HOME / "pauses-used.json"
-BUILT_IN = pathlib.Path(__file__).resolve().parent.parent / "assets/pause.js"
+ASSETS = pathlib.Path(__file__).resolve().parent.parent / "assets"
+BUILT_IN, STOCK = ASSETS / "pause.js", ASSETS / "stock.js"
 KEEP = 420  # four weeks stay on the phone, in case the Mac is away
 
 
@@ -24,7 +26,12 @@ def key(body):
 
 def built_in():
     rows = [line.rstrip(";,") for line in BUILT_IN.read_text().splitlines() if line.startswith('["')]
-    return [json.loads(row[:-1] if row.endswith("]]") else row)[0] for row in rows]
+    return [json.loads(row[:-1] if row.endswith("]]") else row)[0] for row in rows] + [row[1] for row in stock()]
+
+
+def stock():
+    lines = STOCK.read_text().splitlines() if STOCK.exists() else []
+    return [json.loads(line.rstrip(",")) for line in lines if line.startswith('["')]
 
 
 def problems(item, seen):
@@ -57,7 +64,7 @@ def main():
     if sys.argv[1:] == ["used"]:
         print("\n".join(b.replace("\n", " / ") for b in built_in() + used))
         return
-    if len(sys.argv) != 3 or sys.argv[1] != "add":
+    if len(sys.argv) != 3 or sys.argv[1] not in ("add", "stock"):
         sys.exit(__doc__)
     try:
         pack = json.loads(pathlib.Path(sys.argv[2]).read_text())
@@ -75,6 +82,12 @@ def main():
             seen.add(key(item["body"]))
     if bad:
         sys.exit(f"{bad} of {len(pack)} need work; nothing was added")
+    if sys.argv[1] == "stock":
+        rows = stock() + [[i["kind"], i["body"], i["note"]] for i in pack]
+        STOCK.write_text("/** The stock for the hourly minute: months of items that need neither the Mac nor the network. */\nfor(const p of [\n"
+                         + ",\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n])addPause(...p);\n")
+        print(f"stock: {len(rows)}")
+        return
     for path, data in ((USED, used + [i["body"] for i in pack]), (PACK, (load(PACK) + pack)[-KEEP:])):
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=0))

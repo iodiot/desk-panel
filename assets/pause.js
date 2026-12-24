@@ -48,9 +48,14 @@ function paint(code){const out=document.createElement('pre'),K=/^(def|while|retu
     s.className=/^(\/\/|#) /.test(t)?'c':/^["']/.test(t)?'n':K.test(t)?'k':/^\d/.test(t)?'n':/^[A-Za-z_]/.test(t)?(code[m.index+t.length]==='('?'f':''):/\S/.test(t)?'o':'';out.append(s)}return out}
 function fraction(html){return html.replace(/<b>(.*?)<\/b>/g,(_,f)=>{const i=f.lastIndexOf('/',f.includes('√')?f.indexOf('√'):f.length),up=f.slice(0,i),down=f.slice(i+1);
   return `<span class="frac"><span>${up}</span><span>${down}</span></span>`})}
+/** The phone's serif has no small digits below the line except 2, nor small plus and minus above it: those are drawn as ordinary ones, made small. */
+const LOW='₀₁₂₃₄₅₆₇₈₉ⱼᵢₙ',LOWS='0123456789jin',HIGH='⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿˢᵏᵗ',HIGHS='0123456789+−nskt';
+function small(html){const plain=(t,from,to)=>[...t].map(c=>to[from.indexOf(c)]).join('');
+  return html.replace(/[₀-₉ⱼᵢₙ]+/g,t=>`<sub>${plain(t,LOW,LOWS)}</sub>`).replace(/[⁰¹²³⁴-⁹⁺⁻ⁿˢᵏᵗ]*[⁺⁻][⁰¹²³⁴-⁹⁺⁻ⁿˢᵏᵗ]*/g,t=>`<sup>${plain(t,HIGH,HIGHS)}</sup>`)}
 /** Items from the Mac join the built-in ones. What was shown is remembered, so nothing comes twice while there is anything new. */
 const ALL={Quote:QUOTES,Formula:FORMULAS,Code:CODE},plainHtml=s=>s.replace(/<(?!\/?(i|b|sup|sub)>)/g,'&lt;');
-function setPauses(json){for(const p of JSON.parse(json)){const l=ALL[p.kind];if(l&&!l.some(x=>x[0]===p.body))l.push([p.body,p.note])}}
+function addPause(kind,body,note){const l=ALL[kind];if(l&&!l.some(x=>x[0]===body))l.push([body,note])}
+function setPauses(json){for(const p of JSON.parse(json))addPause(p.kind,p.body,p.note)}
 const shown=()=>{try{return JSON.parse(localStorage.shown||'[]')}catch(e){return[]}};
 function nextOf(kind){const l=ALL[kind],s=shown(),fresh=l.map((x,i)=>i).filter(i=>!s.includes(l[i][0]));
   // Everything seen: take the one shown longest ago.
@@ -59,7 +64,7 @@ function nextOf(kind){const l=ALL[kind],s=shown(),fresh=l.map((x,i)=>i).filter(i
 let pauseEnd;
 function pause(kind,n,quiet){
   const box=$('pause'),[a,b]=TINT[kind],list=ALL[kind],[body,note]=list[n%list.length],main=el('body '+kind);
-  if(kind==='Code')main.append(paint(body));else if(kind==='Formula')main.innerHTML=fraction(plainHtml(body));else main.textContent=body;
+  if(kind==='Code')main.append(paint(body));else if(kind==='Formula')main.innerHTML=small(fraction(plainHtml(body)));else main.textContent=body;
   box.style.setProperty('--a',a);box.style.setProperty('--b',b);box.replaceChildren(main,el('note',note));box.className='on';
   // As large as fits: from across the room size matters more than anything.
   fit(main,box,{Quote:110,Formula:170,Code:72}[kind],36);
