@@ -10,7 +10,7 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 #date{grid-column:1/3}
 #sky{justify-self:center;height:60px}#sky svg{height:60px;display:block}
 #look{display:flex;align-items:center;gap:22px;margin-top:14px;padding-left:4px}
-#look svg{height:98px;flex:none}
+#look img{height:112px;flex:none;margin:-6px 0}
 #look .first{color:var(--good);max-width:150px;overflow:hidden;text-overflow:ellipsis}
 #look .small{font-size:15px;white-space:nowrap}
 #clock{font:62px/1 serif;letter-spacing:-1px}
@@ -310,23 +310,9 @@ function outfit(t,wind,wet){
   const name={cold:'Jacket and hat',winter:'Winter jacket',wind:'Windbreaker',top:'Long sleeves',tee:'T-shirt'}[kind];
   return{kind,wet,name};
 }
-function figure({kind,wet}){
-  const skin='#e8c3a0',arm=(c,w)=>`<path d="M27 34L19 56M53 34L61 56" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
-  const hands=`<circle cx="18" cy="60" r="4" fill="${skin}"/><circle cx="62" cy="60" r="4" fill="${skin}"/>`;
-  const legs=kind==='tee'?`<path d="M34 62V90M46 62V90" stroke="${skin}" stroke-width="7"/><path d="M28 56h24v17h-10l-2-8-2 8H28z" fill="#6d7f95"/>`:`<path d="M34 60V90M46 60V90" stroke="#5c6b80" stroke-width="10"/>`;
-  const shoes='<path d="M25 96q0-7 7-7h7v7zM41 96v-7h7q7 0 7 7z" fill="#f2e6d3"/>';
-  const head=`<path d="M36 20h8v9h-8z" fill="${skin}"/><circle cx="40" cy="14" r="9.5" fill="${skin}"/><path d="M30 14a10 10 0 0 1 20 0q-5-5-11-4-6 0-9 4z" fill="#7a5238"/>`;
-  const puffy='<rect x="22" y="27" width="36" height="38" rx="10" fill="#d0694a"/><path d="M23 39h34M22 51h36" stroke="#a54d34" stroke-width="2"/><path d="M40 28v37" stroke="#f2e6d3" stroke-width="1.6"/><rect x="29" y="22" width="22" height="9" rx="4.5" fill="#a54d34"/>';
-  const wear={
-    winter:arm('#d0694a',13)+puffy,
-    cold:arm('#d0694a',13)+puffy+'<rect x="28" y="22" width="24" height="8" rx="4" fill="#e3a857"/><path d="M46 27v15" stroke="#e3a857" stroke-width="6" stroke-linecap="round"/>',
-    wind:arm('#5aa39a',8.5)+'<path d="M27 28h26q3 0 3 4v30H24V32q0-4 3-4z" fill="#5aa39a"/><path d="M24 41h32" stroke="#f2e6d3" stroke-width="4"/><path d="M40 28v34" stroke="#2f6660" stroke-width="1.6"/><path d="M31 29l3-6h12l3 6-9 4z" fill="#2f6660"/>',
-    top:arm('#e3a857',8)+'<path d="M27 28h26q3 0 3 4v30H24V32q0-4 3-4z" fill="#e3a857"/><path d="M34 28q6 6 12 0" fill="'+skin+'"/>',
-    tee:arm(skin,6)+'<path d="M28 28h24l9 12-6 5-2-3v18H27V42l-2 3-6-5z" fill="#8fbf8a"/><path d="M34 28q6 6 12 0" fill="'+skin+'"/>'}[kind];
-  const hat=kind==='cold'?'<path d="M29 11a11 11 0 0 1 22 0z" fill="#7fb2d6"/><rect x="28" y="9" width="24" height="5" rx="2.5" fill="#f2e6d3"/><circle cx="40" cy="-1" r="3" fill="#f2e6d3"/>':'';
-  const umbrella=wet?'<path d="M62 62V-8" stroke="#a89a86" stroke-width="2.4"/><path d="M30 6Q34-16 62-16T94 6q-5-4-11 0-5-4-10.500 0-5-4-10.500 0-5-4-10.500 0-5-4-10.500 0-6-4-11.500 0z" fill="#7fb2d6"/>':'';
-  return `<svg viewBox="${wet?'8 -18 88 116':'8 -6 64 104'}">${legs}${shoes}${head}${wear}${hands}${hat}${umbrella}</svg>`;
-}
+/** Pictures are in figures/: one for each kind of clothes, and the same with an umbrella. The old one stays if nothing changed, so it doesn't blink. */
+function dress(o,text){const src='figures/'+o.kind+(o.wet?'-umbrella':'')+'.webp',old=$('look').querySelector('img');
+  const img=old&&old.getAttribute('src')===src?old:new Image();if(img!==old)img.src=src;$('look').replaceChildren(img,text)}
 /** From eight in the evening the left side is about tomorrow. */
 const evening=()=>+time(Date.now()).slice(0,2)>=20;
 function tomorrow(){const d=day(Date.now()+864e5),h=wx.hourly;return h.time.map((t,i)=>i).filter(i=>day(h.time[i]*1000)===d)}
@@ -337,7 +323,7 @@ function lookAhead(){
   const o=outfit(t,wind,up.some(i=>h.precipitation_probability[i]>=40)),v=up.map(i=>Math.round(h.temperature_2m[i])),text=el('');
   text.append(el('small','Tomorrow'),el('',Math.min(...v)+'–'+Math.max(...v)+'°'),el('small',o.name));text.children[1].id='deg';text.children[1].style.fontSize='42px';
   const first=events.find(e=>!e.allDay&&day(e.begin)===day(Date.now()+864e5));if(first)text.append(el('small first',time(first.begin)+' '+first.title));
-  $('look').innerHTML=figure(o);$('look').append(text);return true;
+  dress(o,text);return true;
 }
 function look(){
   if(evening()&&lookAhead())return;
@@ -346,7 +332,7 @@ function look(){
   const wet=wx.current.weather_code>=51||next(6).some(i=>h.precipitation_probability[i]>=40);
   const o=outfit(t,wx.current.wind_speed_10m,wet);const text=el('');text.append(el('',Math.round(wx.current.temperature_2m)+'°'),el('small',o.name));text.firstChild.id='deg';
   if(wx.current.wind_speed_10m>=6)text.append(el('small','Wind '+Math.round(wx.current.wind_speed_10m)+' m/s'));
-  $('look').innerHTML=figure(o);$('look').append(text);
+  dress(o,text);
 }
 /** What changes next, as a phrase and the hour it happens. From eight in the evening it is about tomorrow. */
 const hourOf=i=>+time(wx.hourly.time[i]*1000).slice(0,2),lit=t=>wx.daily.sunrise.some((r,k)=>t>=r&&t<wx.daily.sunset[k]);
