@@ -107,7 +107,7 @@ body.night #night{display:flex}
 .strip i{position:absolute;top:50%;height:var(--thick);transform:translateY(-50%);border-radius:99px;background:#6f97c9;box-shadow:0 0 0 4px var(--under,#000)}.strip .mac{background:#e3a857}
 .strip .seen{height:5px;background:#6b6153}
 .strip b{position:absolute;top:50%;width:14px;height:14px;margin:-15px 0 0 -15px;box-sizing:content-box;border:8px solid #f2e6d3;border-radius:50%;background:#d0694a;box-shadow:0 0 0 4px var(--under,#000)}
-.hours{position:relative;height:25px;font-size:21px;line-height:25px;color:var(--soft)}.hours div{position:absolute;transform:translateX(-50%)}.hours div:first-child{transform:none}.hours div:last-child{transform:translateX(-100%)}#week .hours{margin:6px 116px 0 78px;font:28px/28px serif;height:28px;color:var(--ink)}#week .hours div{transform:translateX(-50%)!important}
+.hours{position:relative;height:25px;font-size:21px;line-height:25px;color:var(--soft)}.hours div{position:absolute;transform:translateX(-50%)}.hours div:first-child{transform:none}.hours div:last-child:not(:first-child){transform:translateX(-100%)}#week .hours{margin:6px 116px 0 78px;font:28px/28px serif;height:28px;color:var(--ink)}#week .hours div{transform:translateX(-50%)!important}
 .diary{background:#1d1b18;display:block}.diary .top{display:flex;justify-content:space-between;font-size:25px!important;color:var(--ink)!important}.diary .level{margin:2px 0 12px}.diary .strip{--thick:28px;--under:#1d1b18;height:44px}.diary .strip b{width:16px;height:16px;border-width:10px;margin:-18px 0 0 -18px}.diary .hours{font-size:27px;height:32px;line-height:32px;margin-top:9px}
 </style></head><body><svg width="0" height="0" style="position:absolute"><filter id="duo" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation=".7"/><feColorMatrix values="-2 0 2 0 .5 -2 0 2 0 .5 -2 0 2 0 .5 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.227 0.227 0.227 0.227 0.227 0.227 0.227 0.227 0.059 0.059 0.059"/><feFuncG type="table" tableValues="0.196 0.196 0.196 0.196 0.196 0.196 0.196 0.196 0.125 0.125 0.125"/><feFuncB type="table" tableValues="0.161 0.161 0.161 0.161 0.161 0.161 0.161 0.161 0.169 0.169 0.169"/></feComponentTransfer></filter></svg><div id="panel">
 <div id="left"><div id="top"><div id="clock"></div><div id="sky"></div><div id="date"></div></div><div id="look"></div>
@@ -194,34 +194,37 @@ function fillPower(row){row.replaceChildren(...power.slice(0,4).map(p=>{
   const e=el('cell'+(p.level<=20&&!p.charging?' low':'')),bar=el('charge'),fill=el('');fill.style.width=p.level+'%';bar.append(fill);
   e.append(el('small',p.name),el('level',p.level+'%'),bar,el('small',p.charging?'charging':!p.now?'last known':p.case!=null?'case '+p.case+'%':''));return e}))}
 function powerRow(){const row=el('app power');fillPower(row);return row}
-/** When somebody was here: ten-minute steps from 6:00 to 22:00. */
+/** When somebody was here. */
 let diary={};
+/** The hours shown and counted: from six to ten in the evening. END is minutes after six; the diary itself has every minute. */
+const END=16*60;
+const NIGHT=6*36e5,BLANK='.'.repeat(1440),deskNow=()=>Date.now()-NIGHT,lineOf=t=>((diary[iso(t)]||BLANK).slice(360)+(diary[iso(t+864e5)]||BLANK).slice(0,360)).slice(0,END).padEnd(1440,'.'),todayLine=()=>lineOf(deskNow());
 function setDiary(json){diary=JSON.parse(json);document.querySelectorAll('.diary').forEach(fillDiary);if($('week').className)drawWeek();build()}
 /** Minutes at the desk; a pause of five minutes or less doesn't count as leaving. */
 function present(line){let n=0,gap=0,on=false;for(const c of line){if(c==='1'||c==='M'){n+=1+(on&&gap<=5?gap:0);gap=0;on=true}else gap++}return n}
 const spell=n=>n<60?n+' min':Math.floor(n/60)+' h'+(n%60?' '+n%60+' min':'');
 /** The day as a few solid blocks: short pauses are closed, and short moments away from the keyboard stay part of the work. */
-const DAWN=360,DUSK=1320,STEP=5;
+const STEP=5,DAY=1440;
 function blocks(line){
-  const bins=[];for(let m=DAWN;m<DUSK;m+=STEP){const t=line.slice(m,m+STEP);bins.push(/M/.test(t)?'mac':/1/.test(t)?'yes':'')}
+  const bins=[];for(let m=0;m<DAY;m+=STEP){const t=line.slice(m,m+STEP);bins.push(/M/.test(t)?'mac':/1/.test(t)?'yes':'')}
   const runs=()=>{const out=[];bins.forEach((k,i)=>{const last=out[out.length-1];if(last&&last.k===k)last.n++;else out.push({k,i,n:1})});return out};
   const close=(kind,most,sides)=>{runs().forEach((r,x,all)=>{const a=all[x-1],b=all[x+1];if(r.k===kind&&r.n<=most&&a&&b&&a.k&&b.k&&sides(a.k,b.k))for(let i=r.i;i<r.i+r.n;i++)bins[i]=a.k===b.k?a.k:'yes'})};
   close('',2,()=>true);close('yes',4,(a,b)=>a==='mac'&&b==='mac');
   return runs().filter(r=>r.k)}
 /** Stretches when the panel was watching. The rest is unknown, not empty. */
-function watched(line){const out=[];for(let m=DAWN,k=0;m<DUSK;m+=STEP,k++)if(/[01M]/.test(line.slice(m,m+STEP))){const l=out[out.length-1];if(l&&k-l.i-l.n<=2)l.n=k-l.i+1;else out.push({i:k,n:1})}return out}
-function strip(line,now){const s=el('strip'),all=(DUSK-DAWN)/STEP,at=x=>x/all*100+'%';
-  [...watched(line).map(r=>({...r,k:'seen'})),...blocks(line)].forEach(r=>{const i=document.createElement('i');i.className=r.k;i.style.left=at(r.i);i.style.width=at(r.n);s.append(i)});
-  if(now){const t=time(Date.now()),m=+t.slice(0,2)*60+ +t.slice(3);if(m>=DAWN&&m<=DUSK){const b=document.createElement('b');b.style.left=(m-DAWN)/(DUSK-DAWN)*100+'%';s.append(b)}}return s}
-const hourMarks=list=>{const h=el('hours');list.forEach(t=>{const d=el('',t);d.style.left=(t-6)/16*100+'%';h.append(d)});return h};
+function watched(line){const out=[];for(let m=0,k=0;m<DAY;m+=STEP,k++)if(/[01M]/.test(line.slice(m,m+STEP))){const l=out[out.length-1];if(l&&k-l.i-l.n<=2)l.n=k-l.i+1;else out.push({i:k,n:1})}return out}
+function strip(line,now,end){const s=el('strip'),all=end/STEP,at=x=>x/all*100+'%';
+  [...watched(line).map(r=>({...r,k:'seen',n:Math.min(r.n,all-r.i)})).filter(r=>r.n>0),...blocks(line)].forEach(r=>{const i=document.createElement('i');i.className=r.k;i.style.left=at(r.i);i.style.width=at(r.n);s.append(i)});
+  if(now){const t=time(deskNow()),m=+t.slice(0,2)*60+ +t.slice(3);if(m<=end){const b=document.createElement('b');b.style.left=m/end*100+'%';s.append(b)}}return s}
+const marks=(end,step)=>{const l=[];for(let m=0;m<=end;m+=step)l.push(m);return l},hourMarks=(end,step)=>{const h=el('hours');marks(end,step).forEach(m=>{const d=el('',(m/60+6)%24);d.style.left=m/end*100+'%';h.append(d)});return h};
 const macTime=line=>blocks(line).filter(r=>r.k==='mac').reduce((n,r)=>n+r.n*STEP,0),allTime=line=>blocks(line).reduce((n,r)=>n+r.n*STEP,0);
 /** The nearest hour and which side of it: 9− is a little less than nine, 8+ a little more than eight. */
 const about=n=>{if(n<45)return Math.round(n/5)*5+' min';const h=Math.round(n/60),d=n-h*60;return h+(d>=10?'+':d<=-10?'−':'')+' h'};
-function fillDiary(row){const line=diary[iso(Date.now())]||'',top=el('small top'),mac=macTime(line);top.append(el('','Here today'),el(mac?'key work':'',mac?about(mac)+' on the Mac':''));row.replaceChildren(top,el('level',spell(present(line))),strip(line,true),hourMarks([6,14,22]))}
+function fillDiary(row){const line=todayLine(),end=END,top=el('small top'),mac=macTime(line);top.append(el('','Here today'),el(mac?'key work':'',mac?about(mac)+' on the Mac':''));row.replaceChildren(top,el('level',spell(present(line))),strip(line,true,end),hourMarks(end,480))}
 function diaryRow(){const row=el('app diary');fillDiary(row);return row}
 /** A touch on the card opens the last seven days; another one, or a minute, closes them. */
 let weekEnd;
-const lastDays=from=>[6,5,4,3,2,1,0].map(n=>Date.now()-(n+from)*864e5),lineOf=t=>diary[iso(t)]||'',weekday=(t,w='short')=>new Date(t).toLocaleDateString('en-GB',{weekday:w,timeZone:zone});
+const lastDays=from=>[6,5,4,3,2,1,0].map(n=>deskNow()-(n+from)*864e5),weekday=(t,w='short')=>new Date(t).toLocaleDateString('en-GB',{weekday:w,timeZone:zone});
 /** What to take away from the week: against the one before if there is one, else its shape. */
 function verdict(){
   const days=lastDays(0).filter(t=>/[01M]/.test(lineOf(t))),before=lastDays(7).filter(t=>/[01M]/.test(lineOf(t))),sum=l=>l.reduce((n,t)=>n+macTime(lineOf(t)),0),mean=l=>sum(l)/l.length;
@@ -230,16 +233,16 @@ function verdict(){
   if(before.length>=4){const d=Math.round((mean(days)-mean(before))/5)*5;out.push(Math.abs(d)<20?'the same as last week':spell(Math.abs(d)<60?Math.abs(d):Math.round(Math.abs(d)/30)*30)+(d>0?' more':' less')+' than last week')}
   else{const top=days.reduce((a,b)=>macTime(lineOf(b))>macTime(lineOf(a))?b:a);out.push('longest on '+weekday(top,'long'))}
   // On the Mac after eight in the evening.
-  const late=days.filter(t=>blocks(lineOf(t)).some(r=>r.k==='mac'&&(r.i+r.n)*STEP+DAWN>1210));if(late.length)out.push('late: '+late.map(t=>weekday(t)).join(', '));
+  const late=days.filter(t=>blocks(lineOf(t)).some(r=>r.k==='mac'&&(r.i+r.n)*STEP>850));if(late.length)out.push('late: '+late.map(t=>weekday(t)).join(', '));
   return out.join(' · ')}
 /** Number, sign and unit in three straight columns, whatever the length. */
 function amount(n){const [,num,sign,unit]=n===null?[0,'–','','']:n===0?[0,'0','','h']:about(n).match(/^(\d+)([+−]?) (h|m)/),e=el('amount');e.append(el('',num),el('',sign),el('',unit));return e}
 function drawWeek(){
-  const days=lastDays(0),work=days.reduce((n,t)=>n+macTime(lineOf(t)),0),all=days.reduce((n,t)=>n+allTime(lineOf(t)),0),title=el('title'),rows=el('rows'),grid=el('grid');
+  const days=lastDays(0),work=days.reduce((n,t)=>n+macTime(lineOf(t)),0),all=days.reduce((n,t)=>n+allTime(lineOf(t)),0),title=el('title'),rows=el('rows'),grid=el('grid'),end=END;
   title.append(el('key work',about(work)+' on the Mac'),el('key',about(all-work)+' nearby'));
-  days.forEach((t,n)=>{const line=lineOf(t),d=el('day'+(n===6?' today':''));d.append(el('',weekday(t)),strip(line,n===6),amount(/[01M]/.test(line)?allTime(line):null));rows.append(d)});
-  [0,25,50,75,100].forEach(x=>{const i=document.createElement('i');i.style.left=x+'%';grid.append(i)});rows.prepend(grid);
-  $('week').replaceChildren(title,el('verdict',verdict()),rows,hourMarks([6,10,14,18,22]))}
+  days.forEach((t,n)=>{const line=lineOf(t),d=el('day'+(n===6?' today':''));d.append(el('',weekday(t)),strip(line,n===6,end),amount(/[01M]/.test(line)?allTime(line):null));rows.append(d)});
+  marks(end,240).forEach(m=>{const i=document.createElement('i');i.style.left=m/end*100+'%';grid.append(i)});rows.prepend(grid);
+  $('week').replaceChildren(title,el('verdict',verdict()),rows,hourMarks(end,240))}
 function week(){$('week').replaceChildren();drawWeek();$('week').className='on';clearTimeout(weekEnd);weekEnd=setTimeout(()=>$('week').className='',60000)}
 $('week').onclick=()=>$('week').className='';
 // Three quick touches on the figure open it as well.
@@ -344,9 +347,9 @@ const rowKey=r=>r.className.replace(' busy','')+'|'+((r.querySelector('.main')||
 function build(top){
   if(!apps.length||!fed||held&&!top)return;
   const fresh=mail.filter(m=>Date.now()-m.time<3*864e5&&!status(m)).slice(0,6);
-  const key=JSON.stringify([holidays.length,chats,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(diary[iso(Date.now())]||''),apps,news,fresh,events,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
+  const key=JSON.stringify([holidays.length,chats,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(todayLine()),apps,news,fresh,events,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
   const t=$('track'),edge=$('feed').getBoundingClientRect().top,seen=top?[]:[...t.children].map(r=>({k:rowKey(r),y:r.getBoundingClientRect()})).filter(r=>r.y.bottom>edge).map(r=>({k:r.k,y:r.y.top-edge}));
-  const rows=()=>[...chats.map(chatRow),...holidayRows(),...events.map(eventRow),...macRows(),...(power.length?[powerRow()]:[]),...(present(diary[iso(Date.now())]||'')?[diaryRow()]:[]),
+  const rows=()=>[...chats.map(chatRow),...holidayRows(),...events.map(eventRow),...macRows(),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
     ...fresh.map(m=>item('mail',m.from,m.subject,when(m.time))),wordRow(),...news.map(n=>item('news',n.source,n.title,when(n.time))),...appRows()];
   t.className='';t.replaceChildren(...rows());
   const h=t.scrollHeight,n=t.children.length;if(h<=$('feed').clientHeight)return;
