@@ -245,8 +245,11 @@ function drawWeek(){
   $('week').replaceChildren(title,el('verdict',verdict()),rows,hourMarks(end,240))}
 function week(){$('week').replaceChildren();drawWeek();$('week').className='on';clearTimeout(weekEnd);weekEnd=setTimeout(()=>$('week').className='',60000)}
 $('week').onclick=()=>$('week').className='';
-// Three quick touches on the figure open it as well.
-let taps=[];$('look').addEventListener('pointerdown',e=>{taps=[...taps,e.timeStamp].filter(t=>e.timeStamp-t<1200);if(taps.length>=3){taps=[];setTimeout(week,250)}});
+// A touch on the figure opens it as well, and every evening it comes by itself, without a sound.
+$('look').onclick=()=>setTimeout(week,50);
+const EVENING='21:30';let summed='';
+function evenings(){const t=time(Date.now()),d=iso(Date.now());if(t!==EVENING||summed===d)return;summed=d;
+  if(!document.hidden&&!showing&&!/night|empty/.test(document.body.className)&&present(todayLine()))week()}
 /** Session states change in place, without waiting for the end of a lap. */
 /** Full-screen alerts: a minute each, winking for the first ten seconds; a touch closes them. */
 const GLOW={chat:'#2f86c8',good:'#3f9a4c',wait:'#c98a2b',bad:'#c8432f',none:'#8a7a66',mac:'#7a5cd6',event:'#3f9a4c'},started=Date.now();
@@ -515,5 +518,5 @@ setInterval(()=>{if(!frames.length||cards[at]!=='rain')return;
 setInterval(()=>go(at+1),25000);setInterval(()=>{if(wx){sky();look();curve()}foot()},60000);
 $('stage').onclick=()=>go(at+1);
 function setOffline(){offline=true;if(!updated)$('track').textContent='No data yet';foot()}
-clock();setInterval(()=>{clock();hourly()},1000);$('pause').onclick=()=>$('pause').className='';
+clock();setInterval(()=>{clock();hourly();evenings()},1000);$('pause').onclick=()=>$('pause').className='';
 </script><script src="pause.js"></script></body></html>
