@@ -325,12 +325,14 @@ function lookAhead(){
   const first=events.find(e=>!e.allDay&&day(e.begin)===day(Date.now()+864e5));if(first)text.append(el('small first',time(first.begin)+' '+first.title));
   dress(o,text);return true;
 }
+/** What the figure wears now: the phrase below speaks of a change from this. */
+let worn='';
 function look(){
   if(evening()&&lookAhead())return;
   const h=wx.hourly,now=Date.now()/1000,next=n=>h.time.map((t,i)=>i).filter(i=>h.time[i]>now&&h.time[i]<now+n*3600);
   const t=Math.min(wx.current.temperature_2m,...next(3).map(i=>h.temperature_2m[i]));
   const wet=wx.current.weather_code>=51||next(6).some(i=>h.precipitation_probability[i]>=40);
-  const o=outfit(t,wx.current.wind_speed_10m,wet);const text=el('');text.append(el('',Math.round(wx.current.temperature_2m)+'°'),el('small',o.name));text.firstChild.id='deg';
+  const o=outfit(t,wx.current.wind_speed_10m,wet);worn=o.kind;const text=el('');text.append(el('',Math.round(wx.current.temperature_2m)+'°'),el('small',o.name));text.firstChild.id='deg';
   if(wx.current.wind_speed_10m>=6)text.append(el('small','Wind '+Math.round(wx.current.wind_speed_10m)+' m/s'));
   dress(o,text);
 }
@@ -344,7 +346,7 @@ function headline(list,late){
   if(wet!=null)return ['Rain from '+at(wet),wet];
   const top=list.reduce((a,b)=>h.temperature_2m[b]>h.temperature_2m[a]?b:a),low=list.reduce((a,b)=>h.temperature_2m[b]<h.temperature_2m[a]?b:a);
   if(late)return ['Warmest '+T(top)+'° at '+at(top),top];
-  const wear=outfit(wx.current.temperature_2m,wx.current.wind_speed_10m).kind,change=list.find(i=>outfit(h.temperature_2m[i],windAt(i)).kind!==wear);
+  const wear=worn,change=list.find(i=>outfit(h.temperature_2m[i],windAt(i)).kind!==wear);
   if(change!=null)return [outfit(h.temperature_2m[change],windAt(change)).name+' from '+at(change),change];
   if(T(top)-now>=2)return ['Up to '+T(top)+'° at '+at(top),top];
   if(now-T(low)>=2)return ['Down to '+T(low)+'° by '+at(low),low];
