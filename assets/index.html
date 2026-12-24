@@ -289,21 +289,22 @@ function go(n){at=cards.length?n%cards.length:0;document.querySelectorAll('.card
 /** The sky right now. Rain, snow and storms come first, then a strong wind, then clouds. */
 function skyKind(code,wind){return code>=95?'storm':code>=71&&code<=77||code===85||code===86?'snow':code>=51?'rain':wind>=8?'wind':code>=45?'fog':code===3?'cloud':code>=1?'partly':'clear'}
 function skyIcon(kind,day){
-  const rays=(x,y,a,b)=>[...Array(8).keys()].map(i=>{const t=i*Math.PI/4;return`M${x+a*Math.cos(t)} ${y+a*Math.sin(t)}L${x+b*Math.cos(t)} ${y+b*Math.sin(t)}`}).join('');
-  const sun=(x,y,k)=>`<circle cx="${x}" cy="${y}" r="${k}" fill="#e3a857"/><path d="${rays(x,y,k*1.4,k*1.85)}" stroke="#e3a857" stroke-width="3.4" stroke-linecap="round"/>`;
+  const sun=(x,y,k,from,to)=>{let rays='';for(let i=from;i<to;i++){const t=i*Math.PI/4,c=Math.cos(t),d=Math.sin(t);rays+=`M${x+k*1.45*c} ${y+k*1.45*d}L${x+k*1.9*c} ${y+k*1.9*d}`}
+    return `<circle cx="${x}" cy="${y}" r="${k}" fill="#e3a857"/><path d="${rays}" stroke="#e3a857" stroke-width="4" stroke-linecap="round"/>`};
   const moon=(x,y,k)=>`<path d="M${x+k*.25} ${y-k}A${k} ${k} 0 1 0 ${x+k} ${y+k*.35}A${k*.82} ${k*.82} 0 0 1 ${x+k*.25} ${y-k}z" fill="#f2e6d3"/>`;
-  const star=(x,y)=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#f2e6d3"/>`;
-  const cloud=(y,c)=>`<path transform="translate(0 ${y})" d="M18 44a10 10 0 0 1-1-20 14 14 0 0 1 27-4 12 12 0 0 1 4 24z" fill="${c}"/>`;
-  const light='#cfc6b8',dark='#8d8a88',line=(d,c)=>`<path d="${d}" stroke="${c}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
+  const star=(x,y,k)=>`<path d="M${x} ${y-k}Q${x+k*.18} ${y-k*.18} ${x+k} ${y}Q${x+k*.18} ${y+k*.18} ${x} ${y+k}Q${x-k*.18} ${y+k*.18} ${x-k} ${y}Q${x-k*.18} ${y-k*.18} ${x} ${y-k}z" fill="#f2e6d3"/>`;
+  // One cloud for all; the dark edge keeps it apart from what is behind.
+  const cloud=(y,c,x=0)=>`<path transform="translate(${x} ${y})" d="M18 44a10 10 0 0 1-1-20 14 14 0 0 1 27-4 12 12 0 0 1 4 24z" fill="${c}" stroke="#000" stroke-width="5" paint-order="stroke" stroke-linejoin="round"/>`;
+  const light='#cfc6b8',dark='#92877a',line=(d,c,w=5)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
   const body={
-    clear:day?sun(32,32,14):moon(31,33,19)+star(50,14)+star(56,25),
-    partly:(day?sun(43,20,10):moon(43,19,12))+cloud(10,light),
-    cloud:`<g transform="translate(14 -6) scale(.8)">${cloud(6,dark)}</g>`+cloud(10,light),
-    fog:cloud(-4,light)+line('M12 48h34M20 57h34','#8d8a88'),
-    rain:cloud(-4,light)+line('M20 47l-4 10M33 47l-4 10M46 47l-4 10','#7fb2d6'),
-    snow:cloud(-4,light)+[[17,50],[31,50],[45,50],[24,59],[38,59]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.8" fill="#dcecf7"/>`).join(''),
-    storm:cloud(-4,dark)+'<path d="M35 34L24 49h8l-4 13 14-18h-8l5-10z" fill="#e3a857"/>',
-    wind:line('M8 24h30a7.500 7.500 0 1 0-7-10M8 35h43a7.500 7.500 0 1 1-7 10M8 46h20a6 6 0 1 1-5 9','#cfc6b8')}[kind];
+    clear:day?sun(32,32,14,0,8):moon(29,34,19)+star(48,14,7)+star(57,28,4.500),
+    partly:(day?sun(41,22,9.500,5,9):moon(44,18,13))+cloud(12,light),
+    cloud:cloud(-2,dark,4)+cloud(12,light,-6),
+    fog:cloud(-9,light)+line('M10 43h32M20 51.500h34M12 60h30','#b9afa1',4.600),
+    rain:cloud(-7,light)+line('M20 45l-5 12M34 45l-5 12M48 45l-5 12','#6fb4e8'),
+    snow:cloud(-7,light)+[[20,47],[38,47],[28,58],[46,58]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="#dcecf7"/>`).join(''),
+    storm:cloud(-7,dark)+'<path d="M35 33L25 47h7.500l-3.500 13L43 44h-8l4.500-11z" fill="#e3a857" stroke="#000" stroke-width="7" paint-order="stroke" stroke-linejoin="round"/><path d="M35 33L25 47h7.500l-3.500 13L43 44h-8l4.500-11z" fill="#e3a857" stroke="#e3a857" stroke-width="2" stroke-linejoin="round"/>',
+    wind:line('M7 24h31a7 7 0 1 0-7-7M7 35h43a7 7 0 1 1-7 7M7 46h19a7 7 0 1 1-7 7',light)}[kind];
   return `<svg viewBox="0 0 64 64">${body}</svg>`;
 }
 function sky(){
