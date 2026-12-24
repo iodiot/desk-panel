@@ -39,19 +39,20 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 @keyframes roll{to{transform:translateY(-50%)}}
 #track.roll{animation:roll linear infinite;will-change:transform}
 #track.hold{animation-play-state:paused}
-.item .main>div:nth-child(2){display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:16px}
-.item .main>div:first-child{font-size:13px;color:var(--soft)}
-.holiday .icon{color:var(--bad)}.chat .icon{color:var(--rain)}.word .icon{color:#e59ac6}.mac .icon{color:#b3a0e6;font:15px monospace}.mac.busy .icon,.mac.busy .states{color:var(--good)}
+.item .main>div:nth-child(2){display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:22px;line-height:1.25}
+.item .main>div:first-child{font-size:15px;color:var(--soft);margin-bottom:3px}
+.app .small{font-size:15px}
+.holiday .icon{color:var(--bad)}.chat .icon{color:var(--rain)}.word .icon{color:#e59ac6}.mac .icon{color:#b3a0e6;font:20px monospace}.mac.busy .icon,.mac.busy .states{color:var(--good)}
 .event .icon{color:var(--good)}.mail .icon{color:var(--wait)}.news .icon{color:#6fc0b6}
-.item .states{font-size:13px;color:var(--soft);align-self:flex-start;padding-top:3px}
-.app{display:flex;align-items:center;gap:13px;padding:9px 14px 9px 11px;margin-bottom:7px;border-radius:18px;background:#16130f}
+.item .states{font-size:15px;color:var(--soft);align-self:flex-start;padding-top:3px}
+.app{display:flex;align-items:center;gap:16px;padding:20px 20px 20px 16px;margin-bottom:10px;border-radius:24px;background:#16130f;font-size:22px}
 #track{display:flow-root}
 .app .icon{background:#0006}
 .chat{background:#10263a}.holiday{background:#33160f}.event{background:#16291a}.mac{background:#201a33}.mail{background:#2e210d}.word{background:#33142a}.news{background:#0d2a2a}
-.icon{width:40px;height:40px;border-radius:10px;background:var(--line);display:grid;place-items:center;font:20px serif;color:var(--soft);overflow:hidden;flex:none}
+.icon{width:54px;height:54px;border-radius:14px;background:var(--line);display:grid;place-items:center;font:27px serif;color:var(--soft);overflow:hidden;flex:none}
 .icon img{width:100%;height:100%;opacity:.85}
 .main{flex:1;min-width:0}.small{font-size:13px;color:var(--soft)}
-.states{text-align:right;font-size:15px}
+.states{text-align:right;font-size:17px}
 .good{color:var(--good)}.wait{color:var(--wait)}.bad{color:var(--bad)}.none{color:var(--soft)}
 #foot{padding-top:10px}#foot:empty{display:none}
 .review{padding:8px 0;border-bottom:1px solid var(--line)}.review:last-child{border:0}
