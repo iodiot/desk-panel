@@ -9,7 +9,7 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 #top{display:grid;grid-template-columns:auto 1fr;align-items:center}
 #date{grid-column:1/3}
 #sky{justify-self:center;height:60px}#sky svg{height:60px;display:block}
-#look{display:flex;align-items:center;gap:22px;margin-top:14px;padding-left:4px}
+#look{touch-action:manipulation;display:flex;align-items:center;gap:22px;margin-top:14px;padding-left:4px}
 #look img{height:112px;flex:none;margin:-6px 0}
 #look .small{font-size:21px;white-space:nowrap}
 #clock{font:62px/1 serif;letter-spacing:-1px}
@@ -214,6 +214,8 @@ function drawWeek(){
     d.append(el('',n===6?'Today':new Date(t).toLocaleDateString('en-GB',{weekday:'short',timeZone:zone})),strip(line,n===6),el('',line?Math.floor(p/60)+':'+String(p%60).padStart(2,'0'):'–'));return d}),hourMarks())}
 function week(){drawWeek();$('week').className='on';clearTimeout(weekEnd);weekEnd=setTimeout(()=>$('week').className='',60000)}
 $('week').onclick=()=>$('week').className='';
+// Three quick touches on the figure open it as well.
+let taps=[];$('look').addEventListener('pointerdown',e=>{taps=[...taps,e.timeStamp].filter(t=>e.timeStamp-t<1200);if(taps.length>=3){taps=[];setTimeout(week,250)}});
 /** Session states change in place, without waiting for the end of a lap. */
 /** Full-screen alerts: a minute each, winking for the first ten seconds; a touch closes them. */
 const GLOW={chat:'#2f86c8',good:'#3f9a4c',wait:'#c98a2b',bad:'#c8432f',none:'#8a7a66',mac:'#7a5cd6',event:'#3f9a4c'},started=Date.now();
