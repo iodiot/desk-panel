@@ -17,11 +17,13 @@ import java.util.*;
  * then it is gone. Nothing is stored or sent, and nobody is recognised.
  */
 final class Eyes {
-    private static final int W = 32, H = 24, CELL = 9, ENOUGH = 5;
+    static final int W = 32, H = 24;
+    private static final int CELL = 9, ENOUGH = 5;
     private static final long PERIOD = 1000;
 
     private final Context context;
     private final Runnable onMove;
+    private final Heat heat;
     private HandlerThread thread;
     private Handler handler;
     private CameraDevice camera;
@@ -30,7 +32,7 @@ final class Eyes {
     private long looked;
     private volatile long blindUntil;
 
-    Eyes(Context context, Runnable onMove) { this.context = context; this.onMove = onMove; }
+    Eyes(Context context, Heat heat, Runnable onMove) { this.context = context; this.heat = heat; this.onMove = onMove; }
 
     static boolean allowed(Context c) { return c.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
 
@@ -99,16 +101,26 @@ final class Eyes {
             for (int i = 0; i < cells.length; i++) shift += cells[i] - old[i];
             shift /= cells.length;
             int moved = 0, burnt = 0;
+            boolean[] where = new boolean[cells.length];
             for (int i = 0; i < cells.length; i++) {
                 // A bright window or the sun itself says nothing about people.
                 if (cells[i] > 245 || old[i] > 245) burnt++;
-                else if (Math.abs(cells[i] - old[i] - shift) > CELL) moved++;
+                else if (Math.abs(cells[i] - old[i] - shift) > CELL) { moved++; where[i] = true; }
             }
             if (Log.isLoggable("DeskEyes", Log.DEBUG)) Log.d("DeskEyes", "moved " + moved + " shift " + Math.round(shift) + " burnt " + burnt);
+            if (moved >= ENOUGH && shift < 25 && shift > -25) heat.add(asInMirror(where), moved);
             // Many cells: a person. A jump of the whole picture: somebody switched the light on.
             // Blinded by the sun it can't tell, so the panel stays on.
             if (moved >= ENOUGH || shift > 25 || burnt > cells.length * 2 / 5) onMove.run();
         } catch (IllegalStateException ignored) { }
+    }
+
+    /** Turned upright for either way the phone lies, and mirrored: your left is on the left. */
+    private boolean[] asInMirror(boolean[] cells) {
+        boolean over = context.getSystemService(android.hardware.display.DisplayManager.class).getDisplay(android.view.Display.DEFAULT_DISPLAY).getRotation() == android.view.Surface.ROTATION_270;
+        boolean[] out = new boolean[cells.length];
+        for (int r = 0; r < H; r++) for (int c = 0; c < W; c++) out[over ? (H - 1 - r) * W + c : r * W + W - 1 - c] = cells[r * W + c];
+        return out;
     }
 
     private static float[] squeeze(Image image) {

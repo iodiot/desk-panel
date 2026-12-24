@@ -97,7 +97,11 @@ body.night #night{display:flex}
 .chat{--edge:120,185,235}.holiday{--edge:235,130,105}.event{--edge:150,205,145}.mac{--edge:170,150,235}.mail{--edge:230,175,95}.word{--edge:230,150,200}.news{--edge:115,200,188}
 .mac.waits:before{display:none}
 #week{position:fixed;inset:0;z-index:4;background:#000;display:none;flex-direction:column;justify-content:center;padding:12px 44px}#week.on{display:flex}
-#week .title{display:flex;align-items:baseline;justify-content:space-between;font:42px/1 serif}#week .title div:last-child{font-size:28px;color:var(--soft)}
+#week .picture{position:absolute;inset:0;z-index:-1}#week{touch-action:none}#week .picture svg{width:100%;height:100%}#week .picture text{font:25px serif;fill:var(--soft)}#week .picture .now{fill:var(--ink)}#week .picture text.now[x="44"]{font-weight:700}
+#week .close{position:absolute;right:16px;top:12px;width:58px;height:58px;border:0;border-radius:50%;background:#35302a;padding:16px}#week .close svg{width:26px;height:26px;display:block;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+#week .pages{position:absolute;right:20px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px}#week .pages div{width:9px;height:9px;border-radius:50%;background:#5a5246}#week .pages .on{background:var(--ink)}
+#week:has(.picture){justify-content:flex-start;padding-top:20px}
+#week .title{padding-right:44px;display:flex;align-items:baseline;justify-content:space-between;font:42px/1 serif}#week .title div:last-child{font-size:28px;color:var(--soft)}
 #week .verdict{font-size:25px;line-height:1.1;color:var(--soft);margin:7px 0 6px}
 .key:before{content:'';display:inline-block;width:.5em;height:.5em;border-radius:50%;margin-right:.32em;vertical-align:.06em;background:#6f97c9}.key.work:before{background:#e3a857}
 #week .rows{position:relative}#week .day{position:relative;display:flex;align-items:center;gap:16px;height:36px;font:25px serif;color:var(--soft)}#week .day>div:first-child{width:62px;flex:none}#week .day>div:last-child{width:100px;flex:none;box-sizing:border-box;padding-left:6px;display:grid;grid-template-columns:34px 24px 1fr;font-size:28px;color:var(--ink);white-space:nowrap}#week .amount div:first-child{text-align:right}#week .amount div:nth-child(2){text-align:center}
@@ -200,7 +204,7 @@ let diary={};
 /** The hours shown and counted: from six to ten in the evening. END is minutes after six; the diary itself has every minute. */
 const END=16*60;
 const NIGHT=6*36e5,BLANK='.'.repeat(1440),deskNow=()=>Date.now()-NIGHT,lineOf=t=>((diary[iso(t)]||BLANK).slice(360)+(diary[iso(t+864e5)]||BLANK).slice(0,360)).slice(0,END).padEnd(1440,'.'),todayLine=()=>lineOf(deskNow());
-function setDiary(json){diary=JSON.parse(json);document.querySelectorAll('.diary').forEach(fillDiary);if($('week').className)drawWeek();build()}
+function setDiary(json){diary=JSON.parse(json);document.querySelectorAll('.diary').forEach(fillDiary);if($('week').className&&!page)drawPage();build()}
 /** Minutes at the desk; a pause of five minutes or less doesn't count as leaving. */
 function present(line){let n=0,gap=0,on=false;for(const c of line){if(c==='1'||c==='M'){n+=1+(on&&gap<=5?gap:0);gap=0;on=true}else gap++}return n}
 const spell=n=>n<60?n+' min':Math.floor(n/60)+' h'+(n%60?' '+n%60+' min':'');
@@ -224,7 +228,6 @@ const about=n=>{if(n<45)return Math.round(n/5)*5+' min';const h=Math.round(n/60)
 function fillDiary(row){const line=todayLine(),end=END,top=el('small top'),mac=macTime(line);top.append(el('','Here today'),el(mac?'key work':'',mac?about(mac)+' on the Mac':''));row.replaceChildren(top,el('level',spell(present(line))),strip(line,true,end),hourMarks(end,480))}
 function diaryRow(){const row=el('app diary');fillDiary(row);return row}
 /** A touch on the card opens the last seven days; another one, or a minute, closes them. */
-let weekEnd;
 const lastDays=from=>[6,5,4,3,2,1,0].map(n=>deskNow()-(n+from)*864e5),weekday=(t,w='short')=>new Date(t).toLocaleDateString('en-GB',{weekday:w,timeZone:zone});
 /** What to take away from the week: against the one before if there is one, else its shape. */
 function verdict(){
@@ -244,13 +247,11 @@ function drawWeek(){
   days.forEach((t,n)=>{const line=lineOf(t),d=el('day'+(n===6?' today':''));d.append(el('',weekday(t)),strip(line,n===6,end),amount(/[01M]/.test(line)?allTime(line):null));rows.append(d)});
   marks(end,240).forEach(m=>{const i=document.createElement('i');i.style.left=m/end*100+'%';grid.append(i)});rows.prepend(grid);
   $('week').replaceChildren(title,el('verdict',verdict()),rows,hourMarks(end,240))}
-function week(){$('week').replaceChildren();drawWeek();$('week').className='on';clearTimeout(weekEnd);weekEnd=setTimeout(()=>$('week').className='',60000)}
-$('week').onclick=()=>$('week').className='';
 // A touch on the figure opens it as well, and every evening it comes by itself, without a sound.
 $('look').onclick=()=>setTimeout(week,50);
 const EVENING='21:30';let summed='';
 function evenings(){const t=time(Date.now()),d=iso(Date.now());if(t!==EVENING||summed===d)return;summed=d;
-  if(!document.hidden&&!showing&&!/night|empty/.test(document.body.className)&&present(todayLine()))week()}
+  if(!document.hidden&&!showing&&!/night|empty/.test(document.body.className)&&present(todayLine()))show()}
 /** Session states change in place, without waiting for the end of a lap. */
 /** Full-screen alerts: a minute each, winking for the first ten seconds; a touch closes them. */
 const GLOW={chat:'#2f86c8',good:'#3f9a4c',wait:'#c98a2b',bad:'#c8432f',none:'#8a7a66',mac:'#7a5cd6',event:'#3f9a4c'},started=Date.now();
@@ -520,4 +521,4 @@ setInterval(()=>go(at+1),25000);setInterval(()=>{if(wx){sky();look();curve()}foo
 $('stage').onclick=()=>go(at+1);
 function setOffline(){offline=true;if(!updated)$('track').textContent='No data yet';foot()}
 clock();setInterval(()=>{clock();hourly();evenings()},1000);$('pause').onclick=()=>$('pause').className='';
-</script><script src="pause.js"></script></body></html>
+</script><script src="pause.js"></script><script src="gallery.js"></script></body></html>

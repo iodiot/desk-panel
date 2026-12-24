@@ -29,6 +29,8 @@ public final class MainActivity extends Activity {
     private int missed;
     private Eyes eyes;
     private Diary diary;
+    private Heat heat;
+    private boolean heatShown;
     private Sounds sounds;
     private volatile boolean moved;
     private volatile long seen = SystemClock.elapsedRealtime();
@@ -45,7 +47,8 @@ public final class MainActivity extends Activity {
         store = new Store(getFilesDir());
         diary = new Diary(getFilesDir());
         sounds = new Sounds(getApplicationContext());
-        eyes = new Eyes(getApplicationContext(), () -> { seen = SystemClock.elapsedRealtime(); moved = true; if (empty) main.post(this::light); });
+        heat = new Heat(getFilesDir());
+        eyes = new Eyes(getApplicationContext(), heat, () -> { seen = SystemClock.elapsedRealtime(); moved = true; if (empty) main.post(this::light); });
         try { patience = (long) (Double.parseDouble(store.read("empty.txt").trim()) * 60_000); } catch (Exception ignored) { }
         web = new WebView(this);
         web.setBackgroundColor(0xFF000000);
@@ -101,6 +104,9 @@ public final class MainActivity extends Activity {
             diary.note(macInUse ? 'M' : moved ? '1' : eyes.isOpen() ? '0' : '.');
             moved = false;
             web.evaluateJavascript("setDiary(" + JSONObject.quote(diary.toString()) + ")", null);
+            String fresh = heat.save();
+            if (fresh == null && !heatShown) fresh = heat.toString();
+            if (fresh != null) { heatShown = true; web.evaluateJavascript("setHeat(" + JSONObject.quote(fresh) + ")", null); }
             if (Morning.plugged(MainActivity.this) && (night ? macInUse : !gone)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             if (!loading && SystemClock.elapsedRealtime() >= nextLoad) load();
