@@ -29,20 +29,25 @@ final class Eyes {
     private CameraDevice camera;
     private ImageReader reader;
     private float[] before;
-    private long looked;
+    private volatile long looked, opened;
     private volatile long blindUntil;
 
     Eyes(Context context, Heat heat, Runnable onMove) { this.context = context; this.heat = heat; this.onMove = onMove; }
 
     static boolean allowed(Context c) { return c.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
 
-    boolean isOpen() { return thread != null; }
+    /** Frames are really coming, not just a camera that says it is open. */
+    boolean sees() { return thread != null && SystemClock.elapsedRealtime() - looked < 10_000; }
+
+    /** Called every now and then: a camera that failed or fell silent is started again. */
+    void check() { if (thread != null && SystemClock.elapsedRealtime() - Math.max(looked, opened) > 25_000) { Log.w("DeskPanel", "camera silent, again"); close(); } open(); }
 
     /** The panel's own light changes the room: skip a few seconds after it does. */
     void blink() { blindUntil = SystemClock.elapsedRealtime() + 5000; }
 
-    void open() {
+    synchronized void open() {
         if (thread != null || !allowed(context)) return;
+        opened = SystemClock.elapsedRealtime();
         thread = new HandlerThread("eyes");
         thread.start();
         handler = new Handler(thread.getLooper());
@@ -65,8 +70,8 @@ final class Eyes {
                 reader.setOnImageAvailableListener(this::look, handler);
                 manager.openCamera(id, new CameraDevice.StateCallback() {
                     @Override public void onOpened(CameraDevice c) { camera = c; start(c, slow); }
-                    @Override public void onDisconnected(CameraDevice c) { c.close(); }
-                    @Override public void onError(CameraDevice c, int error) { Log.w("DeskPanel", "camera error " + error); c.close(); }
+                    @Override public void onDisconnected(CameraDevice c) { Log.w("DeskPanel", "camera taken"); close(); }
+                    @Override public void onError(CameraDevice c, int error) { Log.w("DeskPanel", "camera error " + error); if (camera == null) camera = c; close(); }
                 }, handler);
                 return;
             }
@@ -136,7 +141,7 @@ final class Eyes {
         return cells;
     }
 
-    void close() {
+    synchronized void close() {
         if (thread == null) return;
         HandlerThread old = thread;
         thread = null;

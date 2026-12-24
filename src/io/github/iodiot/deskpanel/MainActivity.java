@@ -99,9 +99,9 @@ public final class MainActivity extends Activity {
             look();
             boolean night = Morning.night();
             if (macInUse) someone();
-            if (night || !Morning.plugged(MainActivity.this)) eyes.close(); else eyes.open();
+            if (night || !Morning.plugged(MainActivity.this)) eyes.close(); else eyes.check();
             light();
-            diary.note(macInUse ? 'M' : moved ? '1' : eyes.isOpen() ? '0' : '.');
+            diary.note(macInUse ? 'M' : moved ? '1' : eyes.sees() ? '0' : '.');
             moved = false;
             web.evaluateJavascript("setDiary(" + JSONObject.quote(diary.toString()) + ")", null);
             String fresh = heat.save();
@@ -119,7 +119,7 @@ public final class MainActivity extends Activity {
 
     /** At night only the time, in the faintest light; black when the room has been empty for a while. */
     private void light() {
-        boolean night = Morning.night(), nobody = !night && eyes.isOpen() && SystemClock.elapsedRealtime() - seen > patience;
+        boolean night = Morning.night(), nobody = !night && eyes.sees() && SystemClock.elapsedRealtime() - seen > patience;
         if (nobody != empty) { empty = nobody; eyes.blink(); web.evaluateJavascript("setEmpty(" + nobody + ")", null); }
         WindowManager.LayoutParams p = getWindow().getAttributes();
         float want = night || nobody ? 0.005f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
