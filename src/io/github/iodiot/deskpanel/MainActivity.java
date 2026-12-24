@@ -44,7 +44,7 @@ public final class MainActivity extends Activity {
         getWindow().setDecorFitsSystemWindows(false);
         store = new Store(getFilesDir());
         diary = new Diary(getFilesDir());
-        sounds = new Sounds(getFilesDir());
+        sounds = new Sounds(getApplicationContext());
         eyes = new Eyes(getApplicationContext(), () -> { seen = SystemClock.elapsedRealtime(); moved = true; if (empty) main.post(this::light); });
         try { patience = (long) (Double.parseDouble(store.read("empty.txt").trim()) * 60_000); } catch (Exception ignored) { }
         web = new WebView(this);
@@ -76,7 +76,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStart() { super.onStart(); if (gone) diary.nobodySince(); Presence.here(); seen = SystemClock.elapsedRealtime(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
     @Override protected void onResume() { super.onResume(); MailListener.onChange = () -> main.post(this::mail); }
     @Override protected void onPause() { MailListener.onChange = null; super.onPause(); }
-    @Override protected void onStop() { eyes.close(); main.removeCallbacks(tick); if (Morning.night()) NightWatch.plan(this); super.onStop(); }
+    @Override protected void onStop() { sounds.quiet(); eyes.close(); main.removeCallbacks(tick); if (Morning.night()) NightWatch.plan(this); super.onStop(); }
     @Override protected void onDestroy() { work.shutdownNow(); macWork.shutdownNow(); lookWork.shutdownNow(); web.destroy(); super.onDestroy(); }
 
     @Override public void onWindowFocusChanged(boolean focus) {
