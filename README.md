@@ -7,7 +7,7 @@ Turns a spare Android phone into a desk display: clock, weather, what to wear, a
 ![A message filling the screen](docs/alert.png)
 
 - **Left:** clock, current sky, temperature, a figure dressed for the weather, and a line for the next hours with sunset and rain. A rain radar joins in when there is rain nearby.
-- **Right:** Telegram chats, public holidays, calendar, open Claude Code sessions, battery levels of the Mac and its headphones, mail, a Spanish word of the day, world, Ukrainian, Spanish and Apple headlines, and App Store status. Drag to scroll; it rolls on after five seconds.
+- **Right:** Telegram chats, public holidays, calendar, open Claude Code sessions, battery levels of the Mac and its headphones, mail, a Spanish word of the day, posts of public Telegram channels, and App Store status. Drag to scroll; it rolls on after five seconds.
 - **Alerts:** a private message, an App Store decision, a finished session or an event in 15 minutes fills the screen for a minute with a soft chime.
 - **Night:** the screen sleeps from 22:00 to 06:00 while the phone is charging.
 
@@ -38,7 +38,7 @@ City, coordinates, time zone and apps are at the top of `Store.java`; night hour
 
 ## Data
 
-Weather by [Open-Meteo](https://open-meteo.com), radar by [RainViewer](https://www.rainviewer.com), map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, holidays by [Nager.Date](https://date.nager.at), translation by [MyMemory](https://mymemory.translated.net). Mail, messages and calendar stay on the phone.
+Weather by [Open-Meteo](https://open-meteo.com), radar by [RainViewer](https://www.rainviewer.com), map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, and holidays by [Nager.Date](https://date.nager.at). Mail, messages and calendar stay on the phone.
 
 ## License
 
