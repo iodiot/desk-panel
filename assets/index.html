@@ -22,10 +22,9 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 #dots i{width:6px;height:6px;border-radius:3px;background:var(--line)}#dots i.on{background:var(--soft)}
 #deg{font:60px/1 serif;margin-bottom:4px}
 #curve{justify-content:flex-end}
-.headline{font:23px/1.15 serif;color:var(--wait);margin-bottom:9px}
-.ahead{display:flex;justify-content:space-between;text-align:center}
-.ahead svg{width:40px;height:40px;display:block;margin:0 auto}
-.ahead .temp{font:27px/1.1 serif}.ahead .hour{font-size:15px;color:var(--soft)}
+.headline{font:22px/28px serif;height:28px;margin-bottom:4px;white-space:nowrap;color:var(--ink)}
+#curve>svg{width:100%;overflow:visible}
+#curve text{font:18px sans-serif}#curve text:not([fill]){fill:var(--soft)}#curve .peak{font:28px serif;fill:var(--ink)}
 .rain{color:var(--rain)}
 #rain{border-radius:20px;overflow:hidden;background:#0b0b0b}
 #map,#map div{position:absolute;inset:0}#map img{position:absolute;width:256px;height:256px}
@@ -305,9 +304,9 @@ function sky(){
   const n=Date.now()/1000,c=wx.current,day=wx.daily.sunrise.some((t,i)=>n>=t&&n<wx.daily.sunset[i]);
   $('sky').innerHTML=skyIcon(skyKind(c.weather_code,c.wind_speed_10m),day);
 }
-/** What to wear: up to 13° is a winter jacket, 15° no longer is, 17° without wind a windbreaker. */
+/** What to wear, tuned by experience: up to 13° a winter jacket, 14-17° a windbreaker, then long sleeves; T-shirt from 24°. A strong wind counts as colder. */
 function outfit(t,wind,wet){
-  const f=Math.round(t-Math.max(0,wind-4)*.7),kind=f<5?'cold':f<14?'winter':f<20?'wind':f<24?'top':'tee';
+  const f=Math.round(t-Math.max(0,wind-4)*.7),kind=f<5?'cold':f<14?'winter':f<18?'wind':f<24?'top':'tee';
   const name={cold:'Jacket and hat',winter:'Winter jacket',wind:'Windbreaker',top:'Long sleeves',tee:'T-shirt'}[kind];
   return{kind,wet,name};
 }
@@ -349,31 +348,49 @@ function look(){
   if(wx.current.wind_speed_10m>=6)text.append(el('small','Wind '+Math.round(wx.current.wind_speed_10m)+' m/s'));
   $('look').innerHTML=figure(o);$('look').append(text);
 }
-/** What changes and when, in one line, then four hours ahead. From eight in the evening it is about tomorrow. */
+/** What changes next, as a phrase and the hour it happens. From eight in the evening it is about tomorrow. */
 const hourOf=i=>+time(wx.hourly.time[i]*1000).slice(0,2),lit=t=>wx.daily.sunrise.some((r,k)=>t>=r&&t<wx.daily.sunset[k]);
 const windAt=i=>(wx.hourly.wind_speed_10m||[])[i]||0,wetAt=i=>wx.hourly.precipitation_probability[i]>=40;
 function headline(list,late){
   const h=wx.hourly,T=i=>Math.round(h.temperature_2m[i]),at=i=>time(h.time[i]*1000),now=Math.round(wx.current.temperature_2m),raining=!late&&wx.current.weather_code>=51;
   const dry=list.find(i=>!wetAt(i)),wet=list.find(wetAt);
-  if(raining)return dry==null?'Rain all day':'Rain until '+at(dry);
-  if(wet!=null)return 'Rain from '+at(wet);
+  if(raining)return dry==null?['Rain all day']:['Rain until '+at(dry),dry];
+  if(wet!=null)return ['Rain from '+at(wet),wet];
   const top=list.reduce((a,b)=>h.temperature_2m[b]>h.temperature_2m[a]?b:a),low=list.reduce((a,b)=>h.temperature_2m[b]<h.temperature_2m[a]?b:a);
-  if(late)return 'Warmest '+T(top)+'° at '+at(top);
+  if(late)return ['Warmest '+T(top)+'° at '+at(top),top];
   const wear=outfit(wx.current.temperature_2m,wx.current.wind_speed_10m).kind,change=list.find(i=>outfit(h.temperature_2m[i],windAt(i)).kind!==wear);
-  if(change!=null)return outfit(h.temperature_2m[change],windAt(change)).name+' from '+at(change);
-  if(T(top)-now>=2)return 'Up to '+T(top)+'° at '+at(top);
-  if(now-T(low)>=2)return 'Down to '+T(low)+'° by '+at(low);
-  return 'Stays about '+now+'°';
+  if(change!=null)return [outfit(h.temperature_2m[change],windAt(change)).name+' from '+at(change),change];
+  if(T(top)-now>=2)return ['Up to '+T(top)+'° at '+at(top),top];
+  if(now-T(low)>=2)return ['Down to '+T(low)+'° by '+at(low),low];
+  return ['Stays about '+now+'°'];
 }
+/** The day as one thick line, warm by day and blue by night, with the moments that matter marked on it. */
 function curve(){
-  const h=wx.hourly,now=Date.now()/1000,ahead=evening()?tomorrow().filter(i=>hourOf(i)>=7&&hourOf(i)<=22):[],late=ahead.length>5;
-  const list=late?ahead:h.time.map((t,i)=>i).filter(i=>h.time[i]>now&&h.time[i]<=now+12*3600);if(!list.length)return;
-  // Only the hours until bedtime count for the line: what comes at three in the morning changes nothing.
-  const day=late?list:list.filter((i,k)=>k<2||h.time[i]-h.time[list[0]]<=(23-hourOf(list[0])+24)%24*3600);
-  const clockHour=+time(Date.now()).slice(0,2),step=clockHour>=17?1:clockHour>=12?2:3,pick=late?[8,12,16,20].map(x=>list.find(i=>hourOf(i)===x)).filter(i=>i!=null):[1,2,3,4].map(k=>list[k*step-1]).filter(i=>i!=null);
-  const row=el('ahead');pick.forEach(i=>{const e=el('');e.innerHTML=skyIcon(wetAt(i)?'rain':skyKind(h.weather_code[i],windAt(i)),lit(h.time[i]));
-    e.append(el('temp',Math.round(h.temperature_2m[i])+'°'),el('hour',time(h.time[i]*1000)));row.append(e)});
-  $('curve').replaceChildren(el('headline',headline(day,late)),row);
+  const h=wx.hourly,now=Date.now()/1000,ahead=evening()?tomorrow().filter(i=>hourOf(i)>=7):[],late=ahead.length>5;
+  const list=late?ahead:h.time.map((t,i)=>i).filter(i=>h.time[i]>now&&h.time[i]<=now+11*3600);if(!list.length)return;
+  // Only the hours until bedtime count for the phrase: what comes at three in the morning changes nothing.
+  const awake=late?list.filter(i=>hourOf(i)<=22):list.filter((i,k)=>k<2||h.time[i]-h.time[list[0]]<=(23-hourOf(list[0])+24)%24*3600),[words,key]=headline(awake,late);
+  const p=late?[]:[[now,wx.current.temperature_2m]];h.time.forEach((t,i)=>{if(late?list.includes(i):t>=now-2*3600&&t<=now+11*3600&&Math.abs(t-now)>900)p.push([t,h.temperature_2m[i],i])});p.sort((a,b)=>a[0]-b[0]);
+  const W=$('stage').clientWidth,H=$('stage').clientHeight-32,from=p[0][0],to=p[p.length-1][0],v=p.map(a=>a[1]),lo=Math.min(...v),hi=Math.max(...v);
+  const X=t=>9+(W-18)*(t-from)/(to-from),Y=t=>H-38-(H-84)*(t-lo)/Math.max(4,hi-lo),q=p.map(a=>[X(a[0]),Y(a[1])]);let d='M'+q[0];
+  for(let i=0;i<q.length-1;i++){const a=q[i-1]||q[i],b=q[i],c=q[i+1],e=q[i+2]||c;d+=`C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6} ${c}`}
+  const sun=[...wx.daily.sunrise.map(t=>[t,1]),...wx.daily.sunset.map(t=>[t,0])].sort((a,b)=>a[0]-b[0]),tone=on=>on?'#e3a857':'#6f97c9',before=sun.filter(a=>a[0]<=from).pop();let on=before?before[1]:0,stops=`<stop offset="0" stop-color="${tone(on)}"/>`;
+  sun.filter(a=>a[0]>from&&a[0]<to).forEach(a=>{const x=X(a[0])/W;stops+=`<stop offset="${Math.max(0,x-.04)}" stop-color="${tone(on)}"/><stop offset="${x+.04}" stop-color="${tone(a[1])}"/>`;on=a[1]});
+  // Hours along the bottom, the most important first; one that would touch another is left out.
+  let out='',taken=[];const hour=(x,html,w)=>{x=Math.min(W-w/2,Math.max(w/2,x));if(taken.some(([y,u])=>Math.abs(x-y)<(w+u)/2+8))return false;taken.push([x,w]);out+=html(x);return true};
+  const words2=(t,c)=>x=>`<text text-anchor="middle" x="${x}" y="${H-2}" fill="${c}">${t}</text>`;
+  const dot=(i,c,r)=>out+=`<circle cx="${q[i][0]}" cy="${q[i][1]}" r="${r}" fill="${c}" stroke="#000" stroke-width="4"/>`;
+  const degrees=i=>out+=`<text class="peak" fill="#f2e6d3" text-anchor="middle" x="${Math.min(W-22,Math.max(22,q[i][0]))}" y="${q[i][1]-18}">${Math.round(v[i])}°</text>`;
+  const me=late?-1:p.findIndex(a=>a[2]==null),mark=key==null?-1:p.findIndex(a=>a[2]===key),next=late?v:v.slice(me),top=(late?0:me)+next.indexOf(Math.max(...next));
+  if(me>=0)hour(q[me][0],words2('Now','#f2e6d3'),36);
+  if(mark>=0)hour(q[mark][0],words2(time(p[mark][0]*1000),wetAt(key)?'#7fb2d6':'#e3a857'),44);
+  sun.filter(a=>a[0]>Math.max(now,from)&&a[0]<to).forEach(a=>hour(X(a[0]),x=>`<svg x="${x-33}" y="${H-20}" width="22" height="22" viewBox="8 8 50 50">${skyIcon('clear',a[1]).replace(/<\/?svg[^>]*>/g,'')}</svg><text x="${x-9}" y="${H-2}">${time(a[0]*1000)}</text>`,66));
+  if(mark>=0){dot(mark,'#f2e6d3',10);if(mark!==me)degrees(mark)}
+  if(top!==mark&&(late||v[top]-v[me]>=1.5)&&(mark<0||Math.abs(q[top][0]-q[mark][0])>50)){dot(top,'#f2e6d3',8);degrees(top)}
+  if(me>=0)out+=`<circle cx="${q[me][0]}" cy="${q[me][1]}" r="13" fill="#000"/><circle cx="${q[me][0]}" cy="${q[me][1]}" r="11" fill="#f2e6d3"/><circle cx="${q[me][0]}" cy="${q[me][1]}" r="5" fill="#d0694a"/>`;
+  const past=me>0?`<rect x="-10" y="0" width="${q[me][0]+10}" height="${H-20}" fill="#000" opacity=".6"/>`:'';
+  $('curve').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="height:${H}px"><defs><linearGradient id="tone" gradientUnits="userSpaceOnUse" x1="0" x2="${W}" y1="0" y2="0">${stops}</linearGradient></defs><path d="${d}" fill="none" stroke="url(#tone)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>${past}${out}</svg>`;
+  const line=el('headline',words);$('curve').prepend(line);if(line.scrollWidth>line.clientWidth)line.style.fontSize=Math.floor(22*line.clientWidth/line.scrollWidth)+'px';
 }
 const TOWNS=[['Barcelona',41.39,2.17],['Girona',41.98,2.82],['Tarragona',41.12,1.25],['Lleida',41.62,.62],['Zaragoza',41.65,-.89],['Andorra',42.51,1.52],['Perpignan',42.69,2.89],['Castelló',39.99,-.04]];
 function radar(r){
