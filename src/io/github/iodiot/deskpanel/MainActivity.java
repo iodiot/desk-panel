@@ -27,6 +27,12 @@ public final class MainActivity extends Activity {
     private volatile boolean looking;
     private boolean gone;
     private int missed;
+    private Eyes eyes;
+    private Diary diary;
+    private volatile boolean moved;
+    private volatile long seen = SystemClock.elapsedRealtime();
+    private long patience = 10 * 60_000;
+    private boolean empty;
     private String pausesShown;
     private boolean ready, loading, asking;
     private long nextLoad;
@@ -36,6 +42,9 @@ public final class MainActivity extends Activity {
         Morning.plan(this);
         getWindow().setDecorFitsSystemWindows(false);
         store = new Store(getFilesDir());
+        diary = new Diary(getFilesDir());
+        eyes = new Eyes(getApplicationContext(), () -> { seen = SystemClock.elapsedRealtime(); moved = true; if (empty) main.post(this::light); });
+        try { patience = (long) (Double.parseDouble(store.read("empty.txt").trim()) * 60_000); } catch (Exception ignored) { }
         web = new WebView(this);
         web.setBackgroundColor(0xFF000000);
         web.setVerticalScrollBarEnabled(false);
@@ -56,16 +65,16 @@ public final class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        String[] missing = java.util.stream.Stream.of(android.Manifest.permission.READ_CALENDAR, "android.permission.POST_NOTIFICATIONS")
+        String[] missing = java.util.stream.Stream.of(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.CAMERA, "android.permission.POST_NOTIFICATIONS")
             .filter(x -> checkSelfPermission(x) != android.content.pm.PackageManager.PERMISSION_GRANTED).toArray(String[]::new);
         if (missing.length > 0) requestPermissions(missing, 1);
         web.loadUrl("file:///android_asset/index.html");
     }
 
-    @Override protected void onStart() { super.onStart(); Presence.here(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
+    @Override protected void onStart() { super.onStart(); Presence.here(); seen = SystemClock.elapsedRealtime(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
     @Override protected void onResume() { super.onResume(); MailListener.onChange = () -> main.post(this::mail); }
     @Override protected void onPause() { MailListener.onChange = null; super.onPause(); }
-    @Override protected void onStop() { main.removeCallbacks(tick); if (Morning.night()) NightWatch.plan(this); super.onStop(); }
+    @Override protected void onStop() { eyes.close(); main.removeCallbacks(tick); if (Morning.night()) NightWatch.plan(this); super.onStop(); }
     @Override protected void onDestroy() { work.shutdownNow(); macWork.shutdownNow(); lookWork.shutdownNow(); web.destroy(); super.onDestroy(); }
 
     @Override public void onWindowFocusChanged(boolean focus) {
@@ -84,7 +93,12 @@ public final class MainActivity extends Activity {
             // Morning, Presence and NightWatch wake it.
             look();
             boolean night = Morning.night();
-            night(night);
+            if (macInUse) someone();
+            if (night || !Morning.plugged(MainActivity.this)) eyes.close(); else eyes.open();
+            light();
+            diary.note(macInUse ? 'M' : moved ? '1' : eyes.isOpen() ? '0' : '.');
+            moved = false;
+            web.evaluateJavascript("setDiary(" + JSONObject.quote(diary.toString()) + ")", null);
             if (Morning.plugged(MainActivity.this) && (night ? macInUse : !gone)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             if (!loading && SystemClock.elapsedRealtime() >= nextLoad) load();
@@ -92,12 +106,17 @@ public final class MainActivity extends Activity {
         }
     };
 
-    /** At night: only the time, in the faintest light. */
-    private void night(boolean on) {
+    /** Somebody moved, touched the screen or the Mac: the room is not empty. */
+    private void someone() { seen = SystemClock.elapsedRealtime(); if (empty) light(); }
+
+    /** At night only the time, in the faintest light; black when the room has been empty for a while. */
+    private void light() {
+        boolean night = Morning.night(), nobody = !night && eyes.isOpen() && SystemClock.elapsedRealtime() - seen > patience;
+        if (nobody != empty) { empty = nobody; eyes.blink(); web.evaluateJavascript("setEmpty(" + nobody + ")", null); }
         WindowManager.LayoutParams p = getWindow().getAttributes();
-        float want = on ? 0.005f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        float want = night || nobody ? 0.005f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
         if (p.screenBrightness != want) { p.screenBrightness = want; getWindow().setAttributes(p); }
-        web.evaluateJavascript("setNight(" + on + ")", null);
+        web.evaluateJavascript("setNight(" + night + ")", null);
     }
 
     private void look() {
@@ -110,13 +129,13 @@ public final class MainActivity extends Activity {
         }
     }
 
-    @Override public boolean dispatchTouchEvent(MotionEvent e) { Presence.here(); return super.dispatchTouchEvent(e); }
+    @Override public boolean dispatchTouchEvent(MotionEvent e) { Presence.here(); moved = true; someone(); return super.dispatchTouchEvent(e); }
 
     private void mac() {
         if (asking) return;
         asking = true;
         macWork.execute(() -> {
-            macInUse = Morning.night() && store.macInUse();
+            macInUse = store.macInUse();
             if (pauses == null || SystemClock.elapsedRealtime() - pausesAt > 3_600_000) { pauses = store.pauses(); pausesAt = SystemClock.elapsedRealtime(); }
             String now = store.mac("/sessions"), power = now == null ? null : store.mac("/devices");
             if (power != null) batteries = power;

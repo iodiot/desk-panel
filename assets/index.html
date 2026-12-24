@@ -88,6 +88,12 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 #pause pre{font:1em/1.22 monospace;margin:0}#pause .k{color:#e59ac6}#pause .n{color:#e3a857}#pause .f{color:#7fc0ff}#pause .o{color:#a8c7b0}#pause .c{color:var(--soft);opacity:.7}
 #night{position:fixed;inset:0;z-index:6;background:#000;display:none;align-items:center;justify-content:center;font:300px/1 serif;letter-spacing:-8px;color:#8a7458}
 body.night #night{display:flex}
+#empty{position:fixed;inset:0;z-index:6;background:#000;opacity:0;pointer-events:none;transition:opacity 1s}body.empty #empty{opacity:1}body.empty #track{animation-play-state:paused}
+#week{position:fixed;inset:0;z-index:4;background:#000;display:none;flex-direction:column;justify-content:center;gap:9px;padding:14px 44px}#week.on{display:flex}
+#week .day{display:flex;align-items:center;gap:16px;font:27px serif}#week .day>div:first-child{width:62px;color:var(--soft)}#week .day>div:last-child{width:118px;text-align:right}
+.strip{flex:1;height:34px;display:flex;gap:1px;border-radius:7px;overflow:hidden}.strip i{flex:1;background:#191714}.strip .no{background:#2c2823}.strip .yes{background:#e3a857}.strip .mac{background:#8f79e0}
+.hours{display:flex;justify-content:space-between;font-size:19px;color:var(--soft);margin-top:5px}#week .hours{padding:0 134px 0 78px;margin:0}
+.diary{background:#1d1b18;display:block}.diary .level{margin-bottom:8px}.diary .strip{height:44px}
 </style></head><body><svg width="0" height="0" style="position:absolute"><filter id="duo" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation=".7"/><feColorMatrix values="-2 0 2 0 .5 -2 0 2 0 .5 -2 0 2 0 .5 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.227 0.227 0.227 0.227 0.227 0.227 0.227 0.227 0.059 0.059 0.059"/><feFuncG type="table" tableValues="0.196 0.196 0.196 0.196 0.196 0.196 0.196 0.196 0.125 0.125 0.125"/><feFuncB type="table" tableValues="0.161 0.161 0.161 0.161 0.161 0.161 0.161 0.161 0.169 0.169 0.169"/></feComponentTransfer></filter></svg><div id="panel">
 <div id="left"><div id="top"><div id="clock"></div><div id="sky"></div><div id="date"></div></div><div id="look"></div>
 <div id="stage">
@@ -95,7 +101,7 @@ body.night #night{display:flex}
 <div class="card" id="rain"><div id="map"></div><div id="pin"></div><div id="when"></div><div id="bar"></div><div id="credit">© OpenStreetMap contributors · RainViewer</div></div>
 <div class="card" id="reviews"></div></div><div id="dots"></div></div>
 <div id="right"><div id="feed"><div id="track" class="small">Loading…</div></div><div id="foot" class="small"></div></div></div>
-<div id="pause"></div><div id="night"></div><div id="alert"><div class="who"></div><div class="what"></div><div class="left"></div></div>
+<div id="pause"></div><div id="week"></div><div id="empty"></div><div id="night"></div><div id="alert"><div class="who"></div><div class="what"></div><div class="left"></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const el=(cls,text)=>{const e=document.createElement('div');e.className=cls;if(text!=null)e.textContent=text;return e};
@@ -173,15 +179,33 @@ function fillPower(row){row.replaceChildren(...power.slice(0,4).map(p=>{
   const e=el('cell'+(p.level<=20&&!p.charging?' low':'')),bar=el('charge'),fill=el('');fill.style.width=p.level+'%';bar.append(fill);
   e.append(el('small',p.name),el('level',p.level+'%'),bar,el('small',p.charging?'charging':!p.now?'last known':p.case!=null?'case '+p.case+'%':''));return e}))}
 function powerRow(){const row=el('app power');fillPower(row);return row}
+/** When somebody was here: ten-minute steps from 6:00 to 22:00. */
+let diary={};
+function setDiary(json){diary=JSON.parse(json);document.querySelectorAll('.diary').forEach(fillDiary);if($('week').className)drawWeek();build()}
+/** Minutes at the desk; a pause of five minutes or less doesn't count as leaving. */
+function present(line){let n=0,gap=0,on=false;for(const c of line){if(c==='1'||c==='M'){n+=1+(on&&gap<=5?gap:0);gap=0;on=true}else gap++}return n}
+const spell=n=>n<60?n+' min':Math.floor(n/60)+' h'+(n%60?' '+n%60+' min':'');
+function strip(line){const s=el('strip');for(let m=360;m<1320;m+=10){const t=line.slice(m,m+10),i=document.createElement('i');i.className=/M/.test(t)?'mac':/1/.test(t)?'yes':/0/.test(t)?'no':'';s.append(i)}return s}
+const hourMarks=()=>{const h=el('hours');['6:00','10:00','14:00','18:00','22:00'].forEach(t=>h.append(el('',t)));return h};
+function fillDiary(row){const line=diary[iso(Date.now())]||'';row.replaceChildren(el('small','Here today'),el('level',spell(present(line))),strip(line),hourMarks())}
+function diaryRow(){const row=el('app diary');fillDiary(row);return row}
+/** A touch on the card opens the last seven days; another one, or a minute, closes them. */
+let weekEnd;
+function drawWeek(){$('week').replaceChildren(...[6,5,4,3,2,1,0].map(n=>{const t=Date.now()-n*864e5,line=diary[iso(t)]||'',d=el('day');
+  d.append(el('',new Date(t).toLocaleDateString('en-GB',{weekday:'short',timeZone:zone})),strip(line),el('',line?Math.floor(present(line)/60)+':'+String(present(line)%60).padStart(2,'0'):'–'));return d}),hourMarks())}
+function week(){drawWeek();$('week').className='on';clearTimeout(weekEnd);weekEnd=setTimeout(()=>$('week').className='',60000)}
+$('week').onclick=()=>$('week').className='';
 /** Session states change in place, without waiting for the end of a lap. */
 /** Full-screen alerts: a minute each, winking for the first ten seconds; a touch closes them. */
 const GLOW={chat:'#2f86c8',good:'#3f9a4c',wait:'#c98a2b',bad:'#c8432f',none:'#8a7a66',mac:'#7a5cd6',event:'#3f9a4c'},started=Date.now();
 let showing=null,queue=[],ending,calm,told=new Set(),chatKeys=null,rang={},busy={};
 /** The largest letters that fit: everything here is read from across the room. */
 function fit(text,box,size,spare){do text.style.fontSize=size+'px';while((text.scrollWidth>text.clientWidth+1||[...box.children].filter(c=>c.className!=='left').pop().getBoundingClientRect().bottom-box.firstChild.getBoundingClientRect().top>innerHeight-spare)&&(size-=2)>22)}
+/** Nobody in the room: black and silent. Whatever came meanwhile waits at the top of the list. */
+function setEmpty(on){if(on){queue=[];if(showing)nextAlert();$('pause').className=''}document.body.classList.toggle('empty',on);if(!on)build(true)}
 function setNight(on){if(on){queue=[];if(showing)nextAlert();$('pause').className=''}document.body.classList.toggle('night',on)}
 function announce(a){
-  if(document.body.classList.contains('night'))return;
+  if(document.body.classList.contains('night')||document.body.classList.contains('empty'))return;
   if(showing&&showing.id===a.id)return open(a,true);
   const i=queue.findIndex(q=>q.id===a.id);if(i>=0)queue[i]=a;else queue.push(a);
   if(!showing)nextAlert();else if(Date.now()-showing.at>15000)nextAlert();else{clearTimeout(ending);ending=setTimeout(nextAlert,15000-(Date.now()-showing.at))}
@@ -271,9 +295,9 @@ const rowKey=r=>r.className.replace(' busy','')+'|'+((r.querySelector('.main')||
 function build(top){
   if(!apps.length||!fed||held&&!top)return;
   const fresh=mail.filter(m=>Date.now()-m.time<3*864e5&&!status(m)).slice(0,6);
-  const key=JSON.stringify([holidays.length,chats,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),apps,news,fresh,events,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
+  const key=JSON.stringify([holidays.length,chats,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(diary[iso(Date.now())]||''),apps,news,fresh,events,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
   const t=$('track'),edge=$('feed').getBoundingClientRect().top,seen=top?[]:[...t.children].map(r=>({k:rowKey(r),y:r.getBoundingClientRect()})).filter(r=>r.y.bottom>edge).map(r=>({k:r.k,y:r.y.top-edge}));
-  const rows=()=>[...chats.map(chatRow),...holidayRows(),...events.map(eventRow),...macRows(),...(power.length?[powerRow()]:[]),
+  const rows=()=>[...chats.map(chatRow),...holidayRows(),...events.map(eventRow),...macRows(),...(power.length?[powerRow()]:[]),...(present(diary[iso(Date.now())]||'')?[diaryRow()]:[]),
     ...fresh.map(m=>item('mail',m.from,m.subject,when(m.time))),wordRow(),...news.map(n=>item('news',n.source,n.title,when(n.time))),...appRows()];
   t.className='';t.replaceChildren(...rows());
   const h=t.scrollHeight,n=t.children.length;if(h<=$('feed').clientHeight)return;
@@ -284,7 +308,7 @@ function build(top){
 }
 function setFeed(m,e,isLocked){const changed=!fed;fed=true;mail=JSON.parse(m);events=JSON.parse(e);watchFeed();build(changed)}
 /** A finger moves the list both ways, with a glide; five seconds after the last touch it rolls on from there. */
-const SPEED=22;let held=false,grip=null,glide=0,resume;
+const SPEED=22;let held=false,grip=null,press=null,glide=0,resume;
 function shift(px){
   const a=$('track').getAnimations()[0];if(!a)return;
   const lap=a.effect.getComputedTiming().duration,t=a.currentTime,n=Math.floor(t/lap);
@@ -293,11 +317,12 @@ function shift(px){
 function letGo(){clearTimeout(resume);resume=setTimeout(()=>{held=false;$('track').classList.remove('hold')},5000)}
 $('feed').addEventListener('pointerdown',e=>{
   cancelAnimationFrame(glide);clearTimeout(resume);held=true;$('track').classList.add('hold');
-  grip={y:e.clientY,at:e.timeStamp,v:0};$('feed').setPointerCapture(e.pointerId)});
+  grip={y:e.clientY,at:e.timeStamp,v:0};press={y:e.clientY,diary:!!e.target.closest('.diary')};$('feed').setPointerCapture(e.pointerId)});
 $('feed').addEventListener('pointermove',e=>{
   if(!grip)return;const d=grip.y-e.clientY,ms=Math.max(1,e.timeStamp-grip.at);if(!d)return;
   shift(d);grip={y:e.clientY,at:e.timeStamp,v:.6*d/ms+.4*grip.v}});
 const lift=e=>{
+  if(press&&press.diary&&e.type==='pointerup'&&Math.abs(e.clientY-press.y)<12)week();press=null;
   if(!grip)return;let v=e.timeStamp-grip.at>80?0:grip.v,last=performance.now();grip=null;letGo();
   const step=now=>{const ms=now-last;last=now;shift(v*ms);v*=Math.exp(-ms/350);if(Math.abs(v)>.02)glide=requestAnimationFrame(step);letGo()};
   if(Math.abs(v)>.02)glide=requestAnimationFrame(step)};
