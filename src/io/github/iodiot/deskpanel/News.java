@@ -13,6 +13,15 @@ final class News {
     /** Giveaways and paid posts. */
     private static final Pattern AD = Pattern.compile("розіграш|розыгрыш|#реклама|#ad\\b|на правах реклам|промокод", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
+    /** Air raid notes: useful in an app with a siren, stale here. A longer story that mentions one stays. */
+    private static final Pattern RAID = Pattern.compile("тривог|тревог|відбій|отбой|гучно|громко|вибух|взрыв|радар загроз|в укриття|в укрытие|шахед|балістик|баллистик|\\bкаб", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final int SHORT = 45, NOTE = 160;
+
+    static boolean skip(String body) {
+        int letters = body.replaceAll("[^\\p{L}\\p{N} ]", "").trim().length();
+        return letters < SHORT || AD.matcher(body).find() || letters < NOTE && RAID.matcher(body).find();
+    }
+
     static JSONArray collect(File dir) {
         List<JSONObject> out = new ArrayList<>();
         String[] names;
@@ -34,7 +43,7 @@ final class News {
                     // Many channels sign each post: "Name | Send news | Subscribe".
                     int sign = body.lastIndexOf(source + " |");
                     if (sign >= 0) body = body.substring(0, sign).trim();
-                    if (AD.matcher(body).find()) continue;
+                    if (skip(body)) continue;
                     if (body.isEmpty() || System.currentTimeMillis() - at > 36 * 3_600_000L) continue;
                     posts.add(new JSONObject().put("source", source).put("channel", true).put("title", body.length() > 220 ? body.substring(0, 220) + "…" : body).put("time", at));
                 }
