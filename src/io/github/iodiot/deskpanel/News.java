@@ -9,7 +9,7 @@ import java.util.*;
 import org.json.*;
 import org.xmlpull.v1.*;
 
-/** Spanish headlines in Russian. Only public headlines go to the translator, never mail or calendar. */
+/** Spanish headlines in English. Only public headlines go to the translator, never mail or calendar. */
 final class News {
     private static final String[][] FEEDS = {
         {"La Vanguardia", "https://www.lavanguardia.com/rss/home.xml", "5"},
@@ -17,7 +17,7 @@ final class News {
         {"El País · Catalunya", "https://feeds.elpais.com/mrss-s/list/ep/site/elpais.com/section/espana/subsection/catalunya", "3"}};
 
     static JSONArray collect(File dir) throws Exception {
-        File file = new File(dir, "translations.json");
+        File file = new File(dir, "translations-en.json");
         JSONObject known = new JSONObject(), used = new JSONObject();
         try { known = new JSONObject(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8)); } catch (Exception ignored) { }
         List<JSONObject> out = new ArrayList<>();
@@ -28,12 +28,12 @@ final class News {
             catch (Exception e) { android.util.Log.w("DeskPanel", "news " + feed[0], e); continue; }
             items.sort((a, b) -> Long.compare(b.optLong("time"), a.optLong("time")));
             for (JSONObject item : items.subList(0, Math.min(Integer.parseInt(feed[2]), items.size()))) {
-                String title = item.getString("title"), russian = known.optString(title);
-                if (russian.isEmpty() && translate) {
-                    try { russian = translate(title); }
+                String title = item.getString("title"), english = known.optString(title);
+                if (english.isEmpty() && translate) {
+                    try { english = translate(title); }
                     catch (Exception e) { translate = false; android.util.Log.w("DeskPanel", "translation stopped", e); }
                 }
-                if (!russian.isEmpty()) { used.put(title, russian); item.put("title", russian); }
+                if (!english.isEmpty()) { used.put(title, english); item.put("title", english); }
                 out.add(item);
             }
         }
@@ -66,7 +66,7 @@ final class News {
     }
 
     private static String translate(String text) throws Exception {
-        JSONObject r = new JSONObject(Store.get("https://api.mymemory.translated.net/get?langpair=es%7Cru&q=" + URLEncoder.encode(text, "UTF-8"), null));
+        JSONObject r = new JSONObject(Store.get("https://api.mymemory.translated.net/get?langpair=es%7Cen&q=" + URLEncoder.encode(text, "UTF-8"), null));
         String out = r.getJSONObject("responseData").optString("translatedText");
         if (r.optInt("responseStatus") != 200 || r.optBoolean("quotaFinished") || out.isEmpty() || out.startsWith("MYMEMORY WARNING")) throw new IOException("translator limit");
         return out;
