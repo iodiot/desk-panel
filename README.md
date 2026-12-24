@@ -4,6 +4,10 @@ Turns a spare Android phone into a desk display: clock, weather, what to wear, a
 
 ![The panel: clock, weather and a list of cards](docs/panel.png)
 
+![Rain: an umbrella, drops on the line, a session waiting for an answer](docs/rain.png)
+
+![From 20:00 the left side is about tomorrow](docs/evening.png)
+
 ![A message filling the screen](docs/alert.png)
 
 - **Left:** clock, current sky, temperature, a figure dressed for the weather, and a line for the next hours that says what changes and when. From 20:00 it is about tomorrow. A rain radar joins in when there is rain nearby.
