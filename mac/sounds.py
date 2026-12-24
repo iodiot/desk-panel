@@ -11,13 +11,21 @@ APP = "io.github.iodiot.deskpanel"
 STEP, GAP, SHORTEST = 0.02, 0.35, 0.15  # seconds
 
 
+def samples(data):
+    """The sound itself; the wave module can't read every header that afconvert writes."""
+    at = 12
+    while data[at:at + 4] != b"data":
+        at += 8 + int.from_bytes(data[at + 4:at + 8], "little")
+    body = data[at + 8:at + 8 + int.from_bytes(data[at + 4:at + 8], "little")]
+    return array.array("h", body[:len(body) // 2 * 2])
+
+
 def cut(source, folder):
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         wav = pathlib.Path(tmp) / "all.wav"
         subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16@44100", "-c", "1", source, wav], check=True)
-        with wave.open(str(wav)) as w:
-            rate, sound = w.getframerate(), array.array("h", w.readframes(w.getnframes()))
+        rate, sound = 44100, samples(wav.read_bytes())
         size = int(rate * STEP)
         loud = [math.sqrt(sum(x * x for x in sound[i:i + size]) / size) for i in range(0, len(sound) - size, size)]
         ranked = sorted(loud)

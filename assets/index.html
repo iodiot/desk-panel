@@ -45,12 +45,14 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 .item .main>div:first-child{font-size:22px;color:var(--soft);margin-bottom:3px}
 .app .small{font-size:21px}
 .word .main .small{font-size:26px;line-height:1.2;margin-top:6px}
-.holiday .icon{color:var(--bad)}.chat .icon{color:var(--rain)}.word .icon{color:#e59ac6}.mac .icon{color:#b3a0e6;font:20px monospace}.mac.waits{box-shadow:inset 0 0 0 3px var(--wait);background:#2b2140}.mac.waits .icon{color:var(--wait)}.mac.waits .main>div:first-child{color:var(--wait);font-weight:600}
+.holiday .mark{color:var(--bad)}.chat .mark{color:var(--rain)}.word .mark{color:#e59ac6}.mac .mark{color:#b3a0e6}.mac.waits{box-shadow:inset 0 0 0 3px var(--wait);background:#2b2140}.mac.waits .mark{color:var(--wait)}.mac.waits .main>div:first-child{color:var(--wait);font-weight:600}
 .icon svg{width:62%;height:62%}
-.mac.busy .icon,.mac.busy .side{color:var(--good)}
-.event .icon{color:var(--good)}.mail .icon{color:var(--wait)}.news .icon{color:#6fc0b6}
-.item .main>div:first-child{display:flex;justify-content:space-between;gap:14px}.head{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.side{flex:none}
-.app{display:flex;align-items:center;gap:16px;padding:20px 22px 22px 18px;margin-bottom:12px;border-radius:28px;background:#16130f;font-size:34px}
+.mac.busy .mark,.mac.busy .side{color:var(--good)}
+.event .mark{color:var(--good)}.mail .mark{color:var(--wait)}.news .mark{color:#6fc0b6}
+.item .main>div:first-child{display:flex;align-items:center;gap:10px}.side{margin-left:auto;padding-left:8px}
+.mark{flex:none;font:700 23px/1 monospace;letter-spacing:-2px}.mark svg{width:27px;height:27px;display:block}.word .mark{font:28px/1 serif}
+.name{display:flex;align-items:center;gap:12px;margin-bottom:4px}.name .icon{width:46px;height:46px;border-radius:13px;font-size:26px}.head{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.side{flex:none}
+.app{display:flex;align-items:center;gap:16px;padding:18px 24px 21px;margin-bottom:12px;border-radius:28px;background:#16130f;font-size:34px}
 #track{display:flow-root}
 .app .icon{background:#0006}
 .power{background:#1d1b18;gap:26px;align-items:flex-start}.cell{flex:1;min-width:0}.cell .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em}.level{font:56px/1.15 serif}.charge{height:14px;border-radius:4px;background:#0007;margin:5px 0 7px;overflow:hidden}.charge div{height:100%;border-radius:4px;background:var(--good)}.low .charge div{background:var(--bad)}.low .level{color:var(--bad)}
@@ -155,13 +157,13 @@ function render(json,fresh){
 function appRow(a){
   const row=el('app'),icon=el('icon',a.name[0]);
   if(a.icon){const i=new Image();i.onload=()=>icon.replaceChildren(i);i.src=a.icon}
-  const main=el('main');main.append(el('',a.name),el('small',a.live?a.live+' since '+day(a.released)+(a.ratings?` · ★ ${a.rating.toFixed(1)} (${a.ratings})`:''):'Not on the US store yet'));
+  const main=el('main');const name=el('name');name.append(icon,el('',a.name));main.append(name,el('small',a.live?a.live+' since '+day(a.released)+(a.ratings?` · ★ ${a.rating.toFixed(1)} (${a.ratings})`:''):'Not on the US store yet'));
   const states=el('states'),told=fromMail(a);
   if(a.versions)a.versions.forEach(v=>{const s=STATES[v.state]||[v.state.toLowerCase().replaceAll('_',' '),'none'];
     states.append(el(s[1],s[0]),el('small',(PLATFORMS[v.platform]||v.platform)+' '+v.version))});
   else if(told.length)told.forEach(t=>states.append(el(t.tone,t.state),el('small',t.platform+' · '+day(t.time))));
   else states.append(el(a.live?'good':'none',a.live?'On sale':'—'));
-  row.append(icon,main,states);return row}
+  row.append(main,states);return row}
 /** Apple mails every status change: the newest one per platform wins over the public store data. */
 function status(m){
   let x;
@@ -178,17 +180,16 @@ const iso=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:zone});
 function holidayRows(){
   const now=Date.now();return[0,1,2,3].flatMap(n=>holidays.filter(h=>h.date===iso(now+n*864e5)).map(h=>{
     const d=new Date(h.date+'T12:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});
-    const row=item('holiday',(['Today','Tomorrow'][n]||'In '+n+' days')+', '+d,(HOLIDAYS[h.name]||h.name)+'. Most shops are closed'+(n===1?', buy food today':''),'');
-    row.firstChild.textContent=+h.date.slice(8);return row}))}
+    const row=item('holiday',(['Today','Tomorrow'][n]||'In '+n+' days')+', '+d,(HOLIDAYS[h.name]||h.name)+'. Most shops are closed'+(n===1?', buy food today':''),'');return row}))}
 function wordRow(){const w=WORDS[Math.floor(Date.parse(iso(Date.now()))/864e5)%WORDS.length];
-  const row=item('word','Word of the day',w[0]+': '+w[1],'');row.children[1].append(el('small',w[2]+' '+w[3]));row.firstChild.textContent='Ñ';return row}
+  const row=item('word','Word of the day',w[0]+': '+w[1],'');row.firstChild.append(el('small',w[2]+' '+w[3]));row.querySelector('.mark').textContent='Ñ';return row}
 const chatRow=t=>item('chat',t.name+(t.count>1?` · ${t.count} new`:''),t.text||'New message',when(t.time));
 const span=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'under a minute':m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
 const macState=m=>m.busy?'working '+span(Date.now()-m.since):'waiting for you';
-function macRow(m){const row=item('mac busy',m.project,m.name,macState(m));row.dataset.mac=m.id;row.firstChild.textContent='>_';return row}
+function macRow(m){const row=item('mac busy',m.project,m.name,macState(m));row.dataset.mac=m.id;row.querySelector('.mark').textContent='>_';return row}
 /** Sessions that wait for an answer come first and share one bright card. */
 function macRows(){const waits=mac.filter(m=>!m.busy),rows=mac.filter(m=>m.busy).map(macRow);
-  if(waits.length){const row=item('mac waits','Claude Code · waiting for you',waits.slice(0,4).map(m=>m.name).join(' · '),'');row.firstChild.textContent='>_';rows.unshift(row)}return rows}
+  if(waits.length){const row=item('mac waits','Claude Code · waiting for you',waits.slice(0,4).map(m=>m.name).join(' · '),'');row.querySelector('.mark').textContent='>_';rows.unshift(row)}return rows}
 /** One card for every battery the Mac can see; levels change in place. */
 function fillPower(row){row.replaceChildren(...power.slice(0,4).map(p=>{
   const e=el('cell'+(p.level<=20&&!p.charging?' low':'')),bar=el('charge'),fill=el('');fill.style.width=p.level+'%';bar.append(fill);
@@ -330,17 +331,17 @@ function setLive(t,m,b){chats=JSON.parse(t);mac=JSON.parse(m);power=JSON.parse(b
   const newest=Math.max(0,...chats.map(c=>c.time)),jump=!held&&newest>heard&&Date.now()-jumped>60000;
   if(jump){heard=newest;jumped=Date.now()}build(jump)}
 const when=t=>day(t)===day(Date.now())?time(t):day(t);
-const ICONS={chat:'<path d="M3 11.500 21 4l-3.200 16-5.600-4.300-3 3-.7-5.200L17 7.500 6.600 13z" fill="currentColor"/>',
+const ICONS={event:'<rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M3 10h18M8 2.500V7M16 2.500V7" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+  holiday:'<path d="m12 2.500 2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.500l-5.900 3.200 1.200-6.600L2.500 9.500l6.600-.900z" fill="currentColor"/>',
+  chat:'<path d="M3 11.500 21 4l-3.200 16-5.600-4.300-3 3-.7-5.200L17 7.500 6.600 13z" fill="currentColor"/>',
   mail:'<rect x="2.500" y="5" width="19" height="14" rx="2.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3.500 7 8.500 6.500L20.500 7" fill="none" stroke="currentColor" stroke-width="2"/>',
   news:'<path d="M4 9.500v5h3.500L16 19V5L7.500 9.500z" fill="currentColor"/><path d="M19 8.500q2.500 3.500 0 7M8 15l1.500 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'};
-function item(kind,head,text,side){const row=el('app item '+kind),main=el('main');const top=el('');top.append(el('head',head),el('side',side));main.append(top,el('',text));
-  const icon=el('icon',ICONS[kind]?null:(head[0]||'?').toUpperCase());if(ICONS[kind])icon.innerHTML='<svg viewBox="0 0 24 24">'+ICONS[kind]+'</svg>';
-  row.append(icon,main);return row}
+function item(kind,head,text,side){const row=el('app item '+kind),main=el('main'),top=el(''),mark=el('mark',ICONS[kind]?null:'');
+  if(ICONS[kind])mark.innerHTML='<svg viewBox="0 0 24 24">'+ICONS[kind]+'</svg>';top.append(mark,el('head',head),el('side',side));main.append(top,el('',text));row.append(main);return row}
 function eventRow(e){
   const utc=new Date(e.begin).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:e.allDay?'UTC':zone});
   const today=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:zone});
-  const row=item('event',(utc===today?'Today':utc)+(e.place?' · '+e.place:''),e.title,e.allDay?'All day':time(e.begin));
-  row.firstChild.textContent=utc.match(/\d+/)[0];return row}
+  const row=item('event',(utc===today?'Today':utc)+(e.place?' · '+e.place:''),e.title,e.allDay?'All day':time(e.begin));return row}
 /** Only apps with something going on. */
 function appRows(){
   const loud=a=>a.versions&&a.versions.some(v=>['wait','bad','calm'].includes((STATES[v.state]||[])[1])||v.state.startsWith('PENDING'))||fromMail(a).length||a.released&&Date.now()-Date.parse(a.released)<864e5;
