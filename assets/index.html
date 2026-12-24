@@ -85,7 +85,9 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 #pause .body{color:var(--ink);line-height:1.12}#pause .Quote,#pause .Formula{font-family:serif}
 #pause .Formula{white-space:nowrap;padding:6px 0}#pause sup,#pause sub{font-size:.58em;line-height:0}
 .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.62em;line-height:1.15;margin:0 .1em}.frac span:first-child{border-bottom:3px solid;padding:0 .2em}.frac span:last-child{padding:0 .2em}
-#pause pre{font:1em/1.22 monospace;margin:0}#pause .k{color:#e59ac6}#pause .n{color:#e3a857}#pause .f{color:#7fc0ff}#pause .o{color:#a8c7b0}
+#pause pre{font:1em/1.22 monospace;margin:0}#pause .k{color:#e59ac6}#pause .n{color:#e3a857}#pause .f{color:#7fc0ff}#pause .o{color:#a8c7b0}#pause .c{color:var(--soft);opacity:.7}
+#night{position:fixed;inset:0;z-index:6;background:#000;display:none;align-items:center;justify-content:center;font:300px/1 serif;letter-spacing:-8px;color:#8a7458}
+body.night #night{display:flex}
 </style></head><body><svg width="0" height="0" style="position:absolute"><filter id="duo" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation=".7"/><feColorMatrix values="-2 0 2 0 .5 -2 0 2 0 .5 -2 0 2 0 .5 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.227 0.227 0.227 0.227 0.227 0.227 0.227 0.227 0.059 0.059 0.059"/><feFuncG type="table" tableValues="0.196 0.196 0.196 0.196 0.196 0.196 0.196 0.196 0.125 0.125 0.125"/><feFuncB type="table" tableValues="0.161 0.161 0.161 0.161 0.161 0.161 0.161 0.161 0.169 0.169 0.169"/></feComponentTransfer></filter></svg><div id="panel">
 <div id="left"><div id="top"><div id="clock"></div><div id="sky"></div><div id="date"></div></div><div id="look"></div>
 <div id="stage">
@@ -93,7 +95,7 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 <div class="card" id="rain"><div id="map"></div><div id="pin"></div><div id="when"></div><div id="bar"></div><div id="credit">© OpenStreetMap contributors · RainViewer</div></div>
 <div class="card" id="reviews"></div></div><div id="dots"></div></div>
 <div id="right"><div id="feed"><div id="track" class="small">Loading…</div></div><div id="foot" class="small"></div></div></div>
-<div id="pause"></div><div id="alert"><div class="who"></div><div class="what"></div><div class="left"></div></div>
+<div id="pause"></div><div id="night"></div><div id="alert"><div class="who"></div><div class="what"></div><div class="left"></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const el=(cls,text)=>{const e=document.createElement('div');e.className=cls;if(text!=null)e.textContent=text;return e};
@@ -113,10 +115,10 @@ function foot(){
   $('foot').textContent=[offline||old?(when?(offline?'Offline · data from ':'Data from ')+when:'No connection. Check Wi-Fi.'):'',note].filter(Boolean).join(' · ');
 }
 function clock(){
-  const n=new Date();$('clock').textContent=time(n);
+  const n=new Date();$('clock').textContent=$('night').textContent=time(n);
   $('date').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:zone})+(wx&&evening()?' · '+Math.round(wx.current.temperature_2m)+'°':'');
   // Small drift against AMOLED burn-in.
-  const m=Math.floor(n/60000);$('panel').style.transform=`translate(${[0,3,6,3,0,-3,-6,-3][m%8]}px,${[0,4,8,12,8,4][Math.floor(m/8)%6]}px)`;
+  const m=Math.floor(n/60000);$('night').style.transform=`translate(${[-14,-7,0,7,14,7,0,-7][m%8]}px,${[-26,-13,0,13,26,13][m%6]}px)`;$('panel').style.transform=`translate(${[0,3,6,3,0,-3,-6,-3][m%8]}px,${[0,4,8,12,8,4][Math.floor(m/8)%6]}px)`;
 }
 function render(json,fresh){
   const d=JSON.parse(json);updated=d.updated;note=d.note;offline=false;
@@ -177,7 +179,9 @@ const GLOW={chat:'#2f86c8',good:'#3f9a4c',wait:'#c98a2b',bad:'#c8432f',none:'#8a
 let showing=null,queue=[],ending,calm,told=new Set(),chatKeys=null,rang={},busy={};
 /** The largest letters that fit: everything here is read from across the room. */
 function fit(text,box,size,spare){do text.style.fontSize=size+'px';while((text.scrollWidth>text.clientWidth+1||[...box.children].filter(c=>c.className!=='left').pop().getBoundingClientRect().bottom-box.firstChild.getBoundingClientRect().top>innerHeight-spare)&&(size-=2)>22)}
+function setNight(on){if(on){queue=[];if(showing)nextAlert();$('pause').className=''}document.body.classList.toggle('night',on)}
 function announce(a){
+  if(document.body.classList.contains('night'))return;
   if(showing&&showing.id===a.id)return open(a,true);
   const i=queue.findIndex(q=>q.id===a.id);if(i>=0)queue[i]=a;else queue.push(a);
   if(!showing)nextAlert();else if(Date.now()-showing.at>15000)nextAlert();else{clearTimeout(ending);ending=setTimeout(nextAlert,15000-(Date.now()-showing.at))}

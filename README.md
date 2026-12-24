@@ -14,7 +14,7 @@ Turns a spare Android phone into a desk display: clock, weather, what to wear, a
 - **Right:** Telegram chats, public holidays, calendar, open Claude Code sessions, battery levels of the Mac and its headphones, mail, a Spanish word of the day, posts of public Telegram channels, and App Store status. Drag to scroll; it rolls on after five seconds.
 - **Alerts:** a private message, an App Store decision, a finished session or an event in 15 minutes fills the screen for a minute with a soft chime.
 - **Every hour**, from 7:00 to 21:00: a minute with a quote, a formula or a piece of code.
-- **Night:** the screen sleeps from 22:00 to 06:00 while the phone is charging.
+- **Night:** the screen sleeps from 22:00 to 06:00 while the phone is charging. If the Mac is in use, it shows only the time, in the faintest light.
 
 Plain Java and one HTML page, no libraries. Android 11 or later.
 
@@ -35,7 +35,7 @@ On the phone, allow Desk Panel: calendar, notifications, notification access (Gm
 - **Screen off when nobody is home:** put the address of your phone on the Wi-Fi and a number of minutes into the app's `files/home.txt`, for example `192.168.1.20 5`.
 - **Telegram channels:** names of public channels, one a line, in the app's `files/channels.txt`.
 - **App Store Connect:** `./load-key.sh AuthKey_XXXX.p8 ISSUER_ID` puts an API key (Customer Support role) into the app's private storage.
-- **Claude Code sessions and battery levels:** `mac/install.sh` starts a small helper on the Mac at login. It needs a secret in `mac/token`, and the phone needs `files/mac.json` with `url` and `token`.
+- **Claude Code sessions and battery levels:** `mac/install.sh` starts a small helper on the Mac at login. `mac/pauses.py add pack.json` adds new items for the hourly minute. The helper needs a secret in `mac/token`, and the phone needs `files/mac.json` with `url` and `token`.
 
 ## Make it yours
 

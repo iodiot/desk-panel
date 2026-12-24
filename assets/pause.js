@@ -43,15 +43,23 @@ const CODE=[
 ["let evens = (1...10)\n  .filter { $0 % 2 == 0 }","Swift: the closure needs neither a name nor a return"]];
 const TINT={Quote:['#7a3550','#5b3a1e'],Formula:['#1d5f6b','#2b3f7a'],Code:['#2c6a3c','#4b3f7f']};
 /** Just enough colour for a few lines of any language. */
-function paint(code){const out=document.createElement('pre'),K=/^(def|while|return|yield|for|let|const|int|bool|in|if|True|true|true)$/;
-  for(const m of code.matchAll(/[A-Za-z_]\w*|0x[\da-f]+|\d+|[^\w\s]+|\s+/g)){const s=document.createElement('span'),t=m[0];s.textContent=t;
-    s.className=K.test(t)?'k':/^\d/.test(t)?'n':/^[A-Za-z_]/.test(t)?(code[m.index+t.length]==='('?'f':''):/\S/.test(t)?'o':'';out.append(s)}return out}
+function paint(code){const out=document.createElement('pre'),K=/^(def|while|return|yield|for|let|const|int|bool|in|else|elif|guard|new|function|import|from|print|SELECT|FROM|GROUP|BY|HAVING|WHERE|if|True|true|true)$/;
+  for(const m of code.matchAll(/(?:\/\/|#) .*|"[^"\n]*"|'[^'\n]*'|[A-Za-z_]\w*|0x[\da-f]+|\d+|[^\w\s]+|\s+/g)){const s=document.createElement('span'),t=m[0];s.textContent=t;
+    s.className=/^(\/\/|#) /.test(t)?'c':/^["']/.test(t)?'n':K.test(t)?'k':/^\d/.test(t)?'n':/^[A-Za-z_]/.test(t)?(code[m.index+t.length]==='('?'f':''):/\S/.test(t)?'o':'';out.append(s)}return out}
 function fraction(html){return html.replace(/<b>(.*?)<\/b>/g,(_,f)=>{const i=f.lastIndexOf('/',f.includes('√')?f.indexOf('√'):f.length),up=f.slice(0,i),down=f.slice(i+1);
   return `<span class="frac"><span>${up}</span><span>${down}</span></span>`})}
+/** Items from the Mac join the built-in ones. What was shown is remembered, so nothing comes twice while there is anything new. */
+const ALL={Quote:QUOTES,Formula:FORMULAS,Code:CODE},plainHtml=s=>s.replace(/<(?!\/?(i|b|sup|sub)>)/g,'&lt;');
+function setPauses(json){for(const p of JSON.parse(json)){const l=ALL[p.kind];if(l&&!l.some(x=>x[0]===p.body))l.push([p.body,p.note])}}
+const shown=()=>{try{return JSON.parse(localStorage.shown||'[]')}catch(e){return[]}};
+function nextOf(kind){const l=ALL[kind],s=shown(),fresh=l.map((x,i)=>i).filter(i=>!s.includes(l[i][0]));
+  // Everything seen: take the one shown longest ago.
+  const n=fresh.length?fresh[Math.floor(Math.random()*fresh.length)]:l.map((x,i)=>[s.lastIndexOf(x[0]),i]).sort((a,b)=>a[0]-b[0])[0][1];
+  localStorage.shown=JSON.stringify([...s.filter(x=>x!==l[n][0]),l[n][0]].slice(-3000));return n}
 let pauseEnd;
 function pause(kind,n,quiet){
-  const box=$('pause'),[a,b]=TINT[kind],list={Quote:QUOTES,Formula:FORMULAS,Code:CODE}[kind],[body,note]=list[n%list.length],main=el('body '+kind);
-  if(kind==='Code')main.append(paint(body));else if(kind==='Formula')main.innerHTML=fraction(body);else main.textContent=body;
+  const box=$('pause'),[a,b]=TINT[kind],list=ALL[kind],[body,note]=list[n%list.length],main=el('body '+kind);
+  if(kind==='Code')main.append(paint(body));else if(kind==='Formula')main.innerHTML=fraction(plainHtml(body));else main.textContent=body;
   box.style.setProperty('--a',a);box.style.setProperty('--b',b);box.replaceChildren(main,el('note',note));box.className='on';
   // As large as fits: from across the room size matters more than anything.
   fit(main,box,{Quote:110,Formula:170,Code:72}[kind],36);
@@ -60,4 +68,4 @@ function pause(kind,n,quiet){
 let lastHour=null;
 function hourly(){const t=time(Date.now()),h=+t.slice(0,2);if(lastHour===null)lastHour=t.slice(3)==='00'?-1:h;if(h===lastHour)return;lastHour=h;
   if(t.slice(3)>'01'||h<7||h>21||document.hidden)return;
-  const days=Math.floor(Date.parse(iso(Date.now()))/864e5);pause(['Quote','Formula','Code'][(h-7)%3],days*5+Math.floor((h-7)/3))}
+  const kind=['Quote','Formula','Code'][(h-7)%3];pause(kind,nextOf(kind))}

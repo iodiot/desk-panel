@@ -48,8 +48,9 @@ public final class Presence extends BroadcastReceiver {
     }
 
     @Override public void onReceive(Context c, Intent i) {
-        // In the morning the panel wakes anyway and starts looking again.
-        if (Morning.night() || !away()) return;
+        // At night the clock may still be wanted, and in the morning the panel wakes anyway.
+        if (Morning.night()) { NightWatch.plan(c); return; }
+        if (!away()) return;
         PendingResult result = goAsync();
         new Thread(() -> {
             try {

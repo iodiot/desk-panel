@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Tells the desk panel which Claude Code sessions are open (name, project, state) and how charged the Mac and its headphones are."""
+"""Tells the desk panel which Claude Code sessions are open (name, project, state) how charged the Mac and its headphones are, and when it was last touched."""
 import hmac, http.server, json, os, pathlib, re, subprocess, threading, time
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -34,6 +34,20 @@ def sessions():
         except (ValueError, KeyError, OSError):
             continue
     return sorted(out, key=lambda s: (not s["busy"], -s["since"]))[:6]
+
+
+def pauses():
+    """Items for the hourly minute, added by pauses.py."""
+    try:
+        return json.loads((HERE / "pauses.json").read_text())
+    except (OSError, ValueError):
+        return []
+
+
+def idle():
+    """Seconds since somebody touched this Mac."""
+    found = re.search(r'"HIDIdleTime" = (\d+)', run("/usr/sbin/ioreg", "-c", "IOHIDSystem", "-d", "4"))
+    return int(found[1]) // 1_000_000_000 if found else 86400
 
 
 levels = []
@@ -81,7 +95,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     timeout = 10
 
     def do_GET(self):
-        known = {"/sessions": sessions, "/devices": lambda: levels}
+        known = {"/sessions": sessions, "/devices": lambda: levels, "/pauses": pauses, "/active": lambda: [idle()]}
         ok = self.path in known and hmac.compare_digest(self.headers.get("X-Token", ""), TOKEN)
         body = json.dumps(known[self.path](), ensure_ascii=False).encode() if ok else b""
         self.send_response(200 if ok else 404)

@@ -109,8 +109,22 @@ final class Store {
                 }
             } catch (UnknownHostException ignored) { }
             if (ip.isEmpty()) return null;
-            return new JSONArray(get(new URL("http", ip, url.getPort(), path).toString(), "X-Token", conf.getString("token"))).toString();
+            return new JSONArray(get(new URL("http", ip, url.getPort(), path).toString(), "X-Token", conf.getString("token"), 4000)).toString();
         } catch (Exception e) { return null; }
+    }
+
+    /** The Mac was touched in the last three minutes. Asleep or away counts as no. */
+    boolean macInUse() {
+        try { return new JSONArray(mac("/active")).getInt(0) < 180; } catch (Exception e) { return false; }
+    }
+
+    /** New items for the hourly minute; the last ones stay when the Mac is away. */
+    String pauses() {
+        String fresh = mac("/pauses");
+        try {
+            if (fresh != null && fresh.length() > 2) Files.write(new File(dir, "pauses.json").toPath(), fresh.getBytes(StandardCharsets.UTF_8));
+            return read("pauses.json");
+        } catch (Exception e) { return "[]"; }
     }
 
     /** Weather is an extra: when a request fails, the last answer stays and the rest of the panel still updates. */
@@ -180,10 +194,12 @@ final class Store {
 
     static String get(String url, String token) throws IOException { return get(url, "Authorization", token == null ? null : "Bearer " + token); }
 
-    static String get(String url, String header, String value) throws IOException {
+    static String get(String url, String header, String value) throws IOException { return get(url, header, value, 15000); }
+
+    static String get(String url, String header, String value, int patience) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(20000);
+        c.setConnectTimeout(patience);
+        c.setReadTimeout(patience + 5000);
         c.setUseCaches(false);
         if (value != null) c.setRequestProperty(header, value);
         try {

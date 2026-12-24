@@ -22,6 +22,7 @@
         </activity>
         <receiver android:name=".Morning" android:exported="false" />
         <receiver android:name=".Presence" android:exported="false" />
+        <receiver android:name=".NightWatch" android:exported="false" />
         <receiver android:name=".Boot" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>

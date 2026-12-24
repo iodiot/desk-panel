@@ -19,11 +19,15 @@ public final class MainActivity extends Activity {
     private WebView web;
     private Store store;
     private final ExecutorService macWork = Executors.newSingleThreadExecutor();
+    private volatile boolean macInUse;
+    private volatile String pauses;
+    private long pausesAt;
     private volatile String sessions = "[]", batteries = "[]";
     private final ExecutorService lookWork = Executors.newSingleThreadExecutor();
     private volatile boolean looking;
     private boolean gone;
     private int missed;
+    private String pausesShown;
     private boolean ready, loading, asking;
     private long nextLoad;
 
@@ -36,6 +40,7 @@ public final class MainActivity extends Activity {
         web.setBackgroundColor(0xFF000000);
         web.setVerticalScrollBarEnabled(false);
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
         // The alert chime plays by itself, as media: the side buttons set its volume.
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
@@ -60,7 +65,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStart() { super.onStart(); Presence.here(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
     @Override protected void onResume() { super.onResume(); MailListener.onChange = () -> main.post(this::mail); }
     @Override protected void onPause() { MailListener.onChange = null; super.onPause(); }
-    @Override protected void onStop() { main.removeCallbacks(tick); super.onStop(); }
+    @Override protected void onStop() { main.removeCallbacks(tick); if (Morning.night()) NightWatch.plan(this); super.onStop(); }
     @Override protected void onDestroy() { work.shutdownNow(); macWork.shutdownNow(); lookWork.shutdownNow(); web.destroy(); super.onDestroy(); }
 
     @Override public void onWindowFocusChanged(boolean focus) {
@@ -75,14 +80,25 @@ public final class MainActivity extends Activity {
         @Override public void run() {
             mail();
             mac();
-            // At night and with nobody home the screen goes off by the phone's own timeout; Morning and Presence wake it.
+            // With nobody home, and at night unless the Mac is in use, the screen goes off by the phone's own timeout.
+            // Morning, Presence and NightWatch wake it.
             look();
-            if (Morning.plugged(MainActivity.this) && !Morning.night() && !gone) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            boolean night = Morning.night();
+            night(night);
+            if (Morning.plugged(MainActivity.this) && (night ? macInUse : !gone)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             if (!loading && SystemClock.elapsedRealtime() >= nextLoad) load();
             main.postDelayed(this, 20_000);
         }
     };
+
+    /** At night: only the time, in the faintest light. */
+    private void night(boolean on) {
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        float want = on ? 0.005f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        if (p.screenBrightness != want) { p.screenBrightness = want; getWindow().setAttributes(p); }
+        web.evaluateJavascript("setNight(" + on + ")", null);
+    }
 
     private void look() {
         boolean away = Presence.away();
@@ -100,6 +116,8 @@ public final class MainActivity extends Activity {
         if (asking) return;
         asking = true;
         macWork.execute(() -> {
+            macInUse = Morning.night() && store.macInUse();
+            if (pauses == null || SystemClock.elapsedRealtime() - pausesAt > 3_600_000) { pauses = store.pauses(); pausesAt = SystemClock.elapsedRealtime(); }
             String now = store.mac("/sessions"), power = now == null ? null : store.mac("/devices");
             if (power != null) batteries = power;
             if (now != null) { sessions = now; missed = 0; }
@@ -114,6 +132,7 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("setFeed(" + JSONObject.quote(MailListener.read(getFilesDir())) + ","
             + JSONObject.quote(Agenda.read(this).toString()) + ",false)", null);
         web.evaluateJavascript("setLive(" + JSONObject.quote(MailListener.unread) + "," + JSONObject.quote(sessions) + "," + JSONObject.quote(batteries) + ")", null);
+        if (pauses != null && pauses != pausesShown) { pausesShown = pauses; web.evaluateJavascript("setPauses(" + JSONObject.quote(pauses) + ")", null); }
     }
 
     private void load() {

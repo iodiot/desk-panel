@@ -6,7 +6,7 @@ ID=io.github.iodiot.deskpanel.sessions; PLIST=~/Library/LaunchAgents/$ID.plist
 # Outside ~/Desktop, which macOS closes to background programs.
 HOME_DIR=~/Library/Application\ Support/DeskPanel
 launchctl bootout gui/$(id -u)/$ID 2>/dev/null || true
-if [ "${1:-}" = remove ]; then rm -f "$PLIST" "$HOME_DIR/sessions.py" "$HOME_DIR/token"; rmdir "$HOME_DIR" 2>/dev/null || true; echo "Removed"; exit; fi
+if [ "${1:-}" = remove ]; then rm -f "$PLIST" "$HOME_DIR/sessions.py" "$HOME_DIR/token" "$HOME_DIR"/pauses*.json; rmdir "$HOME_DIR" 2>/dev/null || true; echo "Removed"; exit; fi
 mkdir -p "$HOME_DIR" ~/Library/LaunchAgents
 cp sessions.py "$HOME_DIR/"; install -m 600 token "$HOME_DIR/token"
 cat > "$PLIST" <<P
