@@ -6,6 +6,11 @@ SDK=~/Library/Android/sdk; T=$SDK/build-tools/36.0.0; JAR=$SDK/platforms/android
 export JAVA_HOME=$(/usr/libexec/java_home -v 21); export PATH=$JAVA_HOME/bin:$PATH
 rm -rf build; mkdir -p build/classes
 [ -f panel.keystore ] || keytool -genkeypair -keystore panel.keystore -storepass android -keypass android -alias panel -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Desk Panel" 2>/dev/null
+# The page's scripts share one set of names: a clash between them only shows when they are read as one.
+if command -v node >/dev/null; then
+  sed -n '/^<script>/,/^<\/script>/p' assets/index.html | sed 's/^<script>//; s/<\/script>.*//' | cat - assets/*.js > build/all.js
+  node --check build/all.js
+fi
 $T/aapt2 compile --dir res -o build/res.zip
 $T/aapt2 link -I $JAR --manifest AndroidManifest.xml -A assets --min-sdk-version 30 --target-sdk-version 34 --version-code 1 --version-name 1.0 -o build/raw.apk build/res.zip
 javac --release 17 -cp $JAR -d build/classes src/io/github/iodiot/deskpanel/*.java

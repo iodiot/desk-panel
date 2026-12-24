@@ -1,4 +1,4 @@
-/** The statistics, four pages: the week, the room, the half-hours, the ridges. A swipe or a touch turns them; the cross, or half a minute, closes. */
+/** The statistics, four pages: the week, the room, the half-hours, the ridges. A swipe or a touch turns them; the cross closes, or the ring around it once it is full. */
 let heat={},page=0,shut,turner;
 function setHeat(json){heat=JSON.parse(json);if($('week').className&&page)drawPage()}
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mixed=(a,b,t)=>{const p=rgb(a),q=rgb(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
@@ -28,7 +28,7 @@ function drawRoom(){
   [6,10,14,18,22].forEach((h,k)=>o+=`<text x="${X(k)}" y="402" class="now" text-anchor="middle">${h}</text>`);
   const side=cx/total/31;picture(title,!total?'':part>=0?SPANS[part]:side<.38?'mostly on the left':side>.62?'mostly on the right':'mostly in the middle',o)}
 function play(){clearInterval(film);part=-1;if(page!==1)return;
-  film=setInterval(()=>{const {parts}=roomNow(),some=[0,1,2,3].filter(k=>sum(parts[k]));if(some.length<2)return;part=part<0?some[0]:some.find(k=>k>part)??-1;drawPage(0)},3000)}
+  film=setInterval(()=>{const {parts}=roomNow(),some=[0,1,2,3].filter(k=>sum(parts[k]));if(some.length<2)return;part=part<0?some[0]:some.find(k=>k>part)??-1;drawPage(0)},1900)}
 function drawHalves(){
   const days=lastDays(0),rows=days.map(t=>series(t,32)),top=level(rows.flat()),by=[...Array(32)].map((_,i)=>sum(rows.map(r=>r[i]))),best=by.indexOf(Math.max(...by)),liveliest=rows.map(sum),n=liveliest.indexOf(Math.max(...liveliest)),some=sum(by)>0;let o='';
   days.forEach((t,d)=>{const y=108+d*38;o+=dayName(t,d).replace('Y',y+9);rows[d].forEach((v,i)=>{const w=Math.min(1,Math.sqrt(v/top));o+=`<circle cx="${132+i*23.400}" cy="${y}" r="${v?(2+w*9.500).toFixed(1):1.600}" fill="${v?glow(w*.95):'#4d463c'}"/>`})});
@@ -42,7 +42,7 @@ function drawRidges(){
 const PAGES=[drawWeek,drawRoom,drawHalves,drawRidges];
 let sheet,fresh;
 function put(...nodes){fresh=el('sheet');fresh.append(...nodes)}
-const SOFT='cubic-bezier(.22,.8,.3,1)',trim=e=>{if(!e.querySelector('.close')){const x=document.createElement('button');x.className='close';x.setAttribute('aria-label','Close');x.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>';e.append(el('pages'),x)}
+const SOFT='cubic-bezier(.22,.8,.3,1)',trim=e=>{if(!e.querySelector('.close')){const x=document.createElement('button');x.className='close';x.setAttribute('aria-label','Close');x.innerHTML='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" class="rim"/><circle cx="32" cy="32" r="28" class="ring" pathLength="100"/><path d="M23 23l18 18M41 23L23 41"/></svg>';e.append(el('pages'),x)}
   e.querySelector('.pages').replaceChildren(...PAGES.map((_,i)=>el(i===page?'on':'')))};
 /** by: 1 the next page comes from the right, -1 from the left, 0 the new picture grows out of the old one, nothing: at once. */
 function drawPage(by){
@@ -52,15 +52,18 @@ function drawPage(by){
   old.animate([{transform:`translateX(${from}px)`,opacity:1},{transform:`translateX(${from-by*300}px)`,opacity:0}],{duration:by?420:700,easing:SOFT,fill:'forwards'}).onfinish=()=>old.remove();
   sheet.animate([{transform:`translateX(${by*300+from}px)`,opacity:0},{transform:'none',opacity:1}],{duration:by?520:700,easing:SOFT})}
 let drag=0;
-function closeWeek(){clearInterval(film);clearTimeout(shut);clearInterval(turner);$('week').className=''}
-function stay(){clearTimeout(shut);shut=setTimeout(closeWeek,30000)}
+function closeWeek(){clearInterval(film);rest();clearInterval(turner);$('week').className=''}
+/** The ring fills in the time that is left. */
+let filling;
+function stay(ms=10000){clearTimeout(shut);shut=setTimeout(closeWeek,ms);if(filling)filling.cancel();filling=$('week').querySelector('.ring').animate([{strokeDashoffset:100},{strokeDashoffset:0}],{duration:ms,fill:'forwards'})}
+function rest(){clearTimeout(shut);if(filling)filling.cancel()}
 function turn(by){page=(page+by+PAGES.length)%PAGES.length;play();drawPage(by)}
 function week(){page=0;play();clearInterval(turner);$('week').className='on';drawPage();stay()}
 /** In the evening nobody touches it: the pages turn by themselves, nine seconds each, and it closes after the last. */
-function show(){week();let n=0;turner=setInterval(()=>{if(++n<PAGES.length)turn(1);else closeWeek()},9000)}
+function show(){week();stay(PAGES.length*9000);let n=0;turner=setInterval(()=>{if(++n<PAGES.length)turn(1)},9000)}
 /** The page follows the finger; a short pull lets it spring back, a touch without a pull goes on to the next. */
 {let from=null;const w=$('week');
-  w.addEventListener('pointerdown',e=>{if(e.target.closest('.close'))return closeWeek();from=[e.clientX,e.clientY];drag=0;clearInterval(turner);clearTimeout(shut)});
+  w.addEventListener('pointerdown',e=>{if(e.target.closest('.close'))return closeWeek();from=[e.clientX,e.clientY];drag=0;clearInterval(turner);rest()});
   w.addEventListener('pointermove',e=>{if(!from)return;drag=(e.clientX-from[0])*.8;if(Math.abs(drag)>6)sheet.style.transform=`translateX(${drag}px)`});
   const up=e=>{if(!from)return;const dx=e.type==='pointerup'?e.clientX-from[0]:0;from=null;stay();
     if(Math.abs(dx)>=45)turn(dx>0?-1:1);else if(e.type==='pointerup'&&Math.abs(dx)<12)turn(1);
