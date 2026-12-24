@@ -17,6 +17,8 @@ public final class MainActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService work = Executors.newSingleThreadExecutor();
     private WebView web;
+    /** On screen right now. */
+    static volatile boolean visible;
     private Store store;
     private final ExecutorService macWork = Executors.newSingleThreadExecutor();
     private volatile boolean macInUse;
@@ -31,6 +33,7 @@ public final class MainActivity extends Activity {
     private Diary diary;
     private Heat heat;
     private boolean heatShown;
+    private int ticks;
     private Sounds sounds;
     private volatile boolean moved;
     private volatile long seen = SystemClock.elapsedRealtime();
@@ -42,6 +45,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Boot.guard(getApplicationContext());
         Morning.plan(this);
         getWindow().setDecorFitsSystemWindows(false);
         store = new Store(getFilesDir());
@@ -62,6 +66,8 @@ public final class MainActivity extends Activity {
         web.getSettings().setUserAgentString("DeskPanel/1.0 (Android)");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            /** The page's own process died, for lack of memory for example: start over. */
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { android.util.Log.w("DeskPanel", "page died"); ready = false; recreate(); return true; }
             @Override public void onPageFinished(WebView v, String url) {
                 ready = true;
                 try { show(store.read("last.json"), false); } catch (Exception ignored) { }
@@ -76,10 +82,10 @@ public final class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/index.html");
     }
 
-    @Override protected void onStart() { super.onStart(); if (gone) diary.nobodySince(); Presence.here(); seen = SystemClock.elapsedRealtime(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
+    @Override protected void onStart() { super.onStart(); visible = true; if (gone) diary.nobodySince(); Presence.here(); seen = SystemClock.elapsedRealtime(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
     @Override protected void onResume() { super.onResume(); MailListener.onChange = () -> main.post(this::mail); }
     @Override protected void onPause() { MailListener.onChange = null; super.onPause(); }
-    @Override protected void onStop() { sounds.quiet(); eyes.close(); main.removeCallbacks(tick); if (Morning.night()) NightWatch.plan(this); super.onStop(); }
+    @Override protected void onStop() { visible = false; sounds.quiet(); eyes.close(); main.removeCallbacks(tick); if (Morning.night()) NightWatch.plan(this); super.onStop(); }
     @Override protected void onDestroy() { work.shutdownNow(); macWork.shutdownNow(); lookWork.shutdownNow(); web.destroy(); super.onDestroy(); }
 
     @Override public void onWindowFocusChanged(boolean focus) {
@@ -104,7 +110,7 @@ public final class MainActivity extends Activity {
             diary.note(macInUse ? 'M' : moved ? '1' : eyes.sees() ? '0' : '.');
             moved = false;
             web.evaluateJavascript("setDiary(" + JSONObject.quote(diary.toString()) + ")", null);
-            String fresh = heat.save();
+            String fresh = ticks++ % 3 == 0 ? heat.save() : null;
             if (fresh == null && !heatShown) fresh = heat.toString();
             if (fresh != null) { heatShown = true; web.evaluateJavascript("setHeat(" + JSONObject.quote(fresh) + ")", null); }
             if (Morning.plugged(MainActivity.this) && (night ? macInUse : !gone)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -137,18 +143,23 @@ public final class MainActivity extends Activity {
         }
     }
 
-    @Override public boolean dispatchTouchEvent(MotionEvent e) { if (e.getActionMasked() == MotionEvent.ACTION_DOWN && ready && !empty && !Morning.night()) {
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN && ready && !empty && !Morning.night()) {
             float k = getResources().getDisplayMetrics().density;
             web.evaluateJavascript("hushed(" + e.getX() / k + "," + e.getY() / k + ")", hushed -> { if ("false".equals(hushed)) sounds.touch(); });
         }
-        Presence.here(); moved = true; someone(); return super.dispatchTouchEvent(e); }
+        Presence.here();
+        moved = true;
+        someone();
+        return super.dispatchTouchEvent(e);
+    }
 
     private void mac() {
         if (asking) return;
         asking = true;
         macWork.execute(() -> {
             macInUse = store.macInUse();
-            if (pauses == null || SystemClock.elapsedRealtime() - pausesAt > 3_600_000) { pauses = store.pauses(); pausesAt = SystemClock.elapsedRealtime(); }
+            if (pauses == null || SystemClock.elapsedRealtime() - pausesAt > 3_600_000) { pauses = store.pauses(); store.backUp(); pausesAt = SystemClock.elapsedRealtime(); }
             String now = store.mac("/sessions"), power = now == null ? null : store.mac("/devices");
             if (power != null) batteries = power;
             if (now != null) { sessions = now; missed = 0; }
@@ -172,7 +183,9 @@ public final class MainActivity extends Activity {
             String json = null;
             try {
                 json = store.collect().toString();
-                Files.write(new File(getFilesDir(), "last.json").toPath(), json.getBytes(StandardCharsets.UTF_8));
+                File tmp = new File(getFilesDir(), "last.tmp");
+                Files.write(tmp.toPath(), json.getBytes(StandardCharsets.UTF_8));
+                tmp.renameTo(new File(getFilesDir(), "last.json"));
             } catch (Exception e) { android.util.Log.w("DeskPanel", "refresh", e); }
             final String result = json;
             main.post(() -> {

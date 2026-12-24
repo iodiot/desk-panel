@@ -68,10 +68,11 @@ final class Eyes {
                 final Range<Integer> slow = best;
                 reader = ImageReader.newInstance(small.getWidth(), small.getHeight(), ImageFormat.YUV_420_888, 2);
                 reader.setOnImageAvailableListener(this::look, handler);
+                final HandlerThread mine = thread;
                 manager.openCamera(id, new CameraDevice.StateCallback() {
-                    @Override public void onOpened(CameraDevice c) { camera = c; start(c, slow); }
-                    @Override public void onDisconnected(CameraDevice c) { Log.w("DeskPanel", "camera taken"); close(); }
-                    @Override public void onError(CameraDevice c, int error) { Log.w("DeskPanel", "camera error " + error); if (camera == null) camera = c; close(); }
+                    @Override public void onOpened(CameraDevice c) { if (thread != mine) { c.close(); return; } camera = c; start(c, slow); }
+                    @Override public void onDisconnected(CameraDevice c) { Log.w("DeskPanel", "camera taken"); c.close(); if (thread == mine) close(); }
+                    @Override public void onError(CameraDevice c, int error) { Log.w("DeskPanel", "camera error " + error); c.close(); if (thread == mine) close(); }
                 }, handler);
                 return;
             }
@@ -145,11 +146,14 @@ final class Eyes {
     synchronized void close() {
         if (thread == null) return;
         HandlerThread old = thread;
+        CameraDevice device = camera;
+        ImageReader images = reader;
         thread = null;
+        camera = null;
+        reader = null;
         handler.post(() -> {
-            if (camera != null) { camera.close(); camera = null; }
-            if (reader != null) { reader.close(); reader = null; }
-            before = null;
+            if (device != null) device.close();
+            if (images != null) images.close();
             old.quitSafely();
         });
     }

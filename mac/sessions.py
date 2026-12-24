@@ -50,6 +50,27 @@ def idle():
     return int(found[1]) // 1_000_000_000 if found else 86400
 
 
+def keep(name, body):
+    """Never replaces a day with a poorer one: a phone that was reset starts its day anew."""
+    def worth(data):
+        try:
+            text = data.decode()
+            return len(text) - text.count(".") if name.startswith("diary") else sum(json.loads(text)["parts"])
+        except (ValueError, KeyError, TypeError):
+            return -1
+    folder = HERE / "stats"
+    folder.mkdir(exist_ok=True)
+    target, new = folder / name, worth(body)
+    if new < 0:
+        return 400
+    if target.exists() and worth(target.read_bytes()) > new:
+        return 409
+    tmp = folder / (name + ".tmp")
+    tmp.write_bytes(body)
+    tmp.replace(target)
+    return 200
+
+
 levels = []
 last_seen = {}
 
@@ -96,13 +117,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         known = {"/sessions": sessions, "/devices": lambda: levels, "/pauses": pauses, "/active": lambda: [idle()]}
-        ok = self.path in known and hmac.compare_digest(self.headers.get("X-Token", ""), TOKEN)
+        ok = self.path in known and hmac.compare_digest(self.headers.get("X-Token", "").encode("utf-8", "replace"), TOKEN.encode())
         body = json.dumps(known[self.path](), ensure_ascii=False).encode() if ok else b""
         self.send_response(200 if ok else 404)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def do_PUT(self):
+        """A day of statistics from the phone, kept here in case the phone is lost."""
+        token = hmac.compare_digest(self.headers.get("X-Token", "").encode("utf-8", "replace"), TOKEN.encode())
+        name = re.fullmatch(r"/stats/((diary|heat)-\d{4}-\d\d-\d\d\.(txt|json))", self.path)
+        size = int(self.headers.get("Content-Length") or 0) if (self.headers.get("Content-Length") or "0").isdigit() else 0
+        code = 404
+        if token and name and 0 < size <= 300_000:
+            code = keep(name[1], self.rfile.read(size))
+        else:
+            self.close_connection = True
+        self.send_response(code)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def log_message(self, *args):
         pass

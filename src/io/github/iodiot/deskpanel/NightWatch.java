@@ -16,7 +16,8 @@ public final class NightWatch extends BroadcastReceiver {
         PendingResult result = goAsync();
         new Thread(() -> {
             try {
-                if (Morning.plugged(c) && new Store(c.getFilesDir()).macInUse()) Morning.wake(c); else plan(c);
+                if (Morning.plugged(c) && !MainActivity.visible && new Store(c.getFilesDir()).macInUse()) Morning.wake(c);
+                plan(c);
             } finally { result.finish(); }
         }).start();
     }

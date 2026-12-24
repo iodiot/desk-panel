@@ -59,7 +59,13 @@ def main():
         return
     if len(sys.argv) != 3 or sys.argv[1] != "add":
         sys.exit(__doc__)
-    pack, seen, bad = json.loads(pathlib.Path(sys.argv[2]).read_text()), {key(b) for b in built_in() + used}, 0
+    try:
+        pack = json.loads(pathlib.Path(sys.argv[2]).read_text())
+    except (OSError, ValueError) as e:
+        sys.exit(f"Can't read the pack: {e}")
+    if not isinstance(pack, list) or not pack:
+        sys.exit("The pack is empty or not a list")
+    seen, bad = {key(b) for b in built_in() + used}, 0
     for n, item in enumerate(pack):
         why = problems(item, seen)
         if why:

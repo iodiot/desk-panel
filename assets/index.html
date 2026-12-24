@@ -55,7 +55,7 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 .app{display:flex;align-items:center;gap:16px;padding:18px 24px 21px;margin-bottom:12px;border-radius:28px;background:#16130f;font-size:34px}
 #track{display:flow-root}
 .app .icon{background:#0006}
-.power{background:#1d1b18;gap:26px;align-items:flex-start}.cell{flex:1;min-width:0}.cell .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em}.level{font:56px/1.15 serif}.charge{height:14px;border-radius:4px;background:#0007;margin:5px 0 7px;overflow:hidden}.charge div{height:100%;border-radius:4px;background:var(--good)}.low .charge div{background:var(--bad)}.low .level{color:var(--bad)}
+.power{background:#1d1b18;gap:26px;align-items:flex-start}.cell{flex:1;min-width:0}.cell .small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em}.level{font:56px/1.15 serif;white-space:nowrap}.power:has(.cell:nth-child(4)) .level{font-size:42px}.power:has(.cell:nth-child(4)){gap:16px}.charge{height:14px;border-radius:4px;background:#0007;margin:5px 0 7px;overflow:hidden}.charge div{height:100%;border-radius:4px;background:var(--good)}.low .charge div{background:var(--bad)}.low .level{color:var(--bad)}
 .chat{background:#10263a}.holiday{background:#33160f}.event{background:#16291a}.mac{background:#201a33}.mail{background:#2e210d}.word{background:#33142a}.news{background:#0d2a2a}
 .icon{width:62px;height:62px;border-radius:17px;background:var(--line);display:grid;place-items:center;font:34px serif;color:var(--soft);overflow:hidden;flex:none}
 .icon img{width:100%;height:100%;opacity:.85}
@@ -150,14 +150,14 @@ function clock(){
 }
 function render(json,fresh){
   const d=JSON.parse(json);updated=d.updated;note=d.note;offline=false;
-  watchApps(apps,d.apps);apps=d.apps;news=d.news||[];holidays=d.holidays||[];build();
-  $('reviews').replaceChildren(el('','Reviews'),...d.reviews.slice(0,3).map(r=>{
+  watchApps(apps,d.apps||[]);apps=d.apps||[];news=d.news||[];holidays=d.holidays||[];build();
+  $('reviews').replaceChildren(el('','Reviews'),...(d.reviews||[]).slice(0,3).map(r=>{
     const e=el('review'),head=el('small');const s=document.createElement('span');s.className='stars';s.textContent='★'.repeat(r.stars);
     head.append(s,` ${r.app} · ${r.country} · ${day(r.date)}`);e.append(head,el('text',r.title+(r.text?'. '+r.text:'')));return e}));
   place=d.place;wx=d.weather||null;if(place)zone=place.zone;
   if(wx){sky();look();curve()}
   if(d.radar&&place)radar(d.radar);
-  reviews=d.reviews.length>0;deck();foot();
+  reviews=(d.reviews||[]).length>0;deck();foot();
 }
 function appRow(a){
   const row=el('app'),icon=el('icon',a.name[0]);
@@ -183,7 +183,7 @@ const HOLIDAYS={"Epiphany":"Three Kings' Day","St. John's Day":"Sant Joan","Nati
 const iso=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:zone});
 /** Holidays from today to three days ahead, so there is time to shop. */
 function holidayRows(){
-  const now=Date.now();return[0,1,2,3].flatMap(n=>holidays.filter(h=>h.date===iso(now+n*864e5)).map(h=>{
+  const now=Date.now();return[0,1,2,3].flatMap(n=>holidays.filter(h=>h.date===iso(noon(now,n))).map(h=>{
     const d=new Date(h.date+'T12:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});
     const row=item('holiday',(['Today','Tomorrow'][n]||'In '+n+' days')+', '+d,(HOLIDAYS[h.name]||h.name)+'. Most shops are closed'+(n===1?', buy food today':''),'');return row}))}
 function wordRow(){const w=WORDS[Math.floor(Date.parse(iso(Date.now()))/864e5)%WORDS.length];
@@ -198,7 +198,7 @@ function macRows(){const waits=mac.filter(m=>!m.busy),rows=mac.filter(m=>m.busy)
 /** One card for every battery the Mac can see; levels change in place. */
 function fillPower(row){row.replaceChildren(...power.slice(0,4).map(p=>{
   const e=el('cell'+(p.level<=20&&!p.charging?' low':'')),bar=el('charge'),fill=el('');fill.style.width=p.level+'%';bar.append(fill);
-  e.append(el('small',p.name),el('level',p.level+'%'),bar,el('small',p.charging?'charging':!p.now?'last known':p.case!=null?'case '+p.case+'%':''));return e}))}
+  e.append(el('small one',p.name),el('level',p.level+'%'),bar,el('small',p.charging?'charging':!p.now?'last known':p.case!=null?'case '+p.case+'%':''));return e}))}
 function powerRow(){const row=el('app power');fillPower(row);return row}
 /** When somebody was here. */
 let diary={};
@@ -229,7 +229,8 @@ const about=n=>{if(n<45)return Math.round(n/5)*5+' min';const h=Math.round(n/60)
 function fillDiary(row){const line=todayLine(),end=END,top=el('small top'),mac=macTime(line);top.append(el('','Here today'),el(mac?'key work':'',mac?about(mac)+' on the Mac':''));row.replaceChildren(top,el('level',spell(present(line))),strip(line,true,end),hourMarks(end,480))}
 function diaryRow(){const row=el('app diary');fillDiary(row);return row}
 /** A touch on the card opens the last seven days; another one, or a minute, closes them. */
-const lastDays=from=>[6,5,4,3,2,1,0].map(n=>deskNow()-(n+from)*864e5),weekday=(t,w='short')=>new Date(t).toLocaleDateString('en-GB',{weekday:w,timeZone:zone});
+// Counted from noon, so the days when the clocks change neither repeat nor vanish.
+const noon=(t,n=0)=>Date.parse(iso(t)+'T12:00Z')+n*864e5,lastDays=from=>[6,5,4,3,2,1,0].map(n=>noon(deskNow(),-n-from)),weekday=(t,w='short')=>new Date(t).toLocaleDateString('en-GB',{weekday:w,timeZone:zone});
 /** What to take away from the week: against the one before if there is one, else its shape. */
 function verdict(){
   const days=lastDays(0).filter(t=>/[01M]/.test(lineOf(t))),before=lastDays(7).filter(t=>/[01M]/.test(lineOf(t))),sum=l=>l.reduce((n,t)=>n+macTime(lineOf(t)),0),mean=l=>sum(l)/l.length;
@@ -252,11 +253,10 @@ function drawWeek(){
 const onLeft=x=>x<$('right').getBoundingClientRect().left-10;
 $('panel').addEventListener('click',e=>{if(onLeft(e.clientX))setTimeout(()=>week(),50)});
 /** Sounds belong to the list: the left side, and a touch that closes a message or a page, are quiet. */
-function hushed(x,y){const t=document.elementFromPoint(x,y);return!t||!!t.closest('#week,#alert,#pause')||!!t.closest('#panel')&&onLeft(x)}
+function hushed(x,y){const t=document.elementFromPoint(x,y);return!t||!!t.closest('#week,#alert,#pause,.diary')||!!t.closest('#panel')&&onLeft(x)}
 const EVENING='21:30';let summed='';
-function evenings(){const t=time(Date.now()),d=iso(Date.now());if(t!==EVENING||summed===d)return;summed=d;
-  if(!document.hidden&&!showing&&!/night|empty/.test(document.body.className)&&present(todayLine()))show()}
-/** Session states change in place, without waiting for the end of a lap. */
+function evenings(){const t=time(Date.now()),d=iso(Date.now());if(t!==EVENING||summed===d)return;
+  if(!document.hidden&&!showing&&!$('week').className&&!$('pause').className&&!/night|empty/.test(document.body.className)&&present(todayLine())){summed=d;show()}}
 /** Full-screen alerts: a minute each, winking for the first ten seconds; a touch closes them. */
 const GLOW={chat:'#2f86c8',good:'#3f9a4c',wait:'#c98a2b',bad:'#c8432f',none:'#8a7a66',mac:'#7a5cd6',event:'#3f9a4c'},started=Date.now();
 let showing=null,queue=[],ending,calm,told=new Set(),chatKeys=null,rang={},busy={};
@@ -304,9 +304,9 @@ function dropAlert(id){queue=queue.filter(q=>q.id!==id);if(showing&&showing.id==
 $('alert').onclick=nextAlert;
 const recent=t=>t>started&&Date.now()-t<180000;
 function watchChats(){
-  const keys=new Map(chats.map(c=>[c.name,c.count+'|'+c.text]));
-  if(chatKeys)chats.forEach(c=>{const id='chat:'+c.name;
-    if(chatKeys.get(c.name)===keys.get(c.name)||!recent(c.time))return;
+  const who=c=>c.id||c.name,keys=new Map(chats.map(c=>[who(c),c.count+'|'+c.text]));
+  if(chatKeys)chats.forEach(c=>{const id='chat:'+who(c);
+    if(chatKeys.get(who(c))===keys.get(who(c))||!recent(c.time))return;
     // A lively chat rings once in three minutes; while it is on screen only the text changes.
     if(!(showing&&showing.id===id)&&Date.now()-(rang[id]||0)<180000)return;
     rang[id]=Date.now();announce({id,who:'Telegram · '+c.name,what:c.text||'New message',glow:GLOW.chat})});
@@ -431,7 +431,7 @@ function dress(o,text){const src='figures/'+o.kind+(o.wet?'-umbrella':'')+'.webp
   const img=old&&old.getAttribute('src')===src?old:new Image();if(img!==old)img.src=src;$('look').replaceChildren(img,text)}
 /** From eight in the evening the left side is about tomorrow. */
 const evening=()=>+time(Date.now()).slice(0,2)>=20;
-function tomorrow(){const d=day(Date.now()+864e5),h=wx.hourly;return h.time.map((t,i)=>i).filter(i=>day(h.time[i]*1000)===d)}
+function tomorrow(){const d=day(noon(Date.now(),1)),h=wx.hourly;return h.time.map((t,i)=>i).filter(i=>day(h.time[i]*1000)===d)}
 function lookAhead(){
   const h=wx.hourly,at=i=>+time(h.time[i]*1000).slice(0,2),all=tomorrow(),out=all.filter(i=>at(i)>=8&&at(i)<=10),up=all.filter(i=>at(i)>=7&&at(i)<=22);
   if(!out.length)return false;
@@ -505,17 +505,18 @@ function radar(r){
   // Radar tiles are zoom 6; the base map takes zoom 7 at half size, so it stays sharp and lines up.
   const layer=(cls,Z,S,url)=>{const d=el(cls),N=2**Z*S,L=(place.lon+180)/360*N-w/2,T=(1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*N-h/2;
     for(let x=Math.floor(L/S);x*S<L+w;x++)for(let y=Math.floor(T/S);y*S<T+h;y++){const i=new Image();i.src=url(x,y);i.style.cssText=`left:${x*S-L}px;top:${y*S-T}px;width:${S}px;height:${S}px`;d.append(i)}return d};
-  frames=r.radar.past.map(f=>({time:f.time,node:layer('frame',6,256,(x,y)=>`${r.host}${f.path}/512/6/${x}/${y}/2/1_1.png`)}));frame=0;
-  const X=o=>(o+180)/360*64*256,Y=a=>{a*=Math.PI/180;return(1-Math.log(Math.tan(a)+1/Math.cos(a))/Math.PI)/2*64*256};
-  const towns=TOWNS.map(([n,a,o])=>{const e=el('town'+(n===place.city?' home':''),n);e.style.left=X(o)-X(place.lon)+w/2+'px';e.style.top=Y(a)-Y(place.lat)+h/2+'px';return e});
-  $('map').replaceChildren(layer('base',7,128,(x,y)=>`https://tile.openstreetmap.org/7/${x}/${y}.png`),...frames.map(f=>f.node),...towns);
-  // The card joins the round only when there is rain on the map.
-  const last=frames[frames.length-1];rainy=false;
-  if(last)Promise.all([...last.node.children].map(i=>new Promise(ok=>{const c=new Image();c.crossOrigin='anonymous';c.onload=()=>ok([c,i]);c.onerror=()=>ok(null);c.src=i.src}))).then(all=>{
+  const past=(r.radar&&r.radar.past)||[],last=past[past.length-1],rain=f=>layer('frame',6,256,(x,y)=>`${r.host}${f.path}/512/6/${x}/${y}/2/1_1.png`);
+  const dry=()=>{rainy=false;frames=[];$('map').replaceChildren();deck()};if(!last)return dry();
+  // First only the newest picture: the map and the two hours before it are fetched when there is rain on it.
+  Promise.all([...rain(last).children].map(i=>new Promise(ok=>{const c=new Image();c.crossOrigin='anonymous';c.onload=()=>ok([c,i]);c.onerror=()=>ok(null);c.src=i.src}))).then(all=>{
     const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');
     all.filter(Boolean).forEach(([c,i])=>g.drawImage(c,parseFloat(i.style.left),parseFloat(i.style.top),256,256));
     const d=g.getImageData(0,0,w,h).data;let n=0;for(let k=3;k<d.length;k+=4)if(d[k]>40)n++;
-    share=n/(w*h);rainy=share>.01;deck()}).catch(e=>console.warn('radar',e));
+    share=n/(w*h);if(share<=.01)return dry();
+    const X=o=>(o+180)/360*64*256,Y=a=>{a*=Math.PI/180;return(1-Math.log(Math.tan(a)+1/Math.cos(a))/Math.PI)/2*64*256};
+    const towns=TOWNS.map(([n,a,o])=>{const e=el('town'+(n===place.city?' home':''),n);e.style.left=X(o)-X(place.lon)+w/2+'px';e.style.top=Y(a)-Y(place.lat)+h/2+'px';return e});
+    frames=past.map(f=>({time:f.time,node:rain(f)}));frame=0;$('map').replaceChildren(layer('base',7,128,(x,y)=>`https://tile.openstreetmap.org/7/${x}/${y}.png`),...frames.map(f=>f.node),...towns);
+    rainy=true;deck()}).catch(e=>console.warn('radar',e));
 }
 let hold=0,rainy=false,share=0;
 setInterval(()=>{if(!frames.length||cards[at]!=='rain')return;

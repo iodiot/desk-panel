@@ -39,7 +39,7 @@ public final class MailListener extends NotificationListenerService {
                 Bundle x = n.getNotification().extras;
                 android.os.Parcelable[] messages = x.getParcelableArray(Notification.EXTRA_MESSAGES);
                 String last = text(x, Notification.EXTRA_TEXT);
-                out.put(new JSONObject().put("name", text(x, Notification.EXTRA_TITLE)).put("text", last.length() > 240 ? last.substring(0, 240) : last).put("count", messages == null ? 1 : Math.max(1, messages.length)).put("time", n.getPostTime()));
+                out.put(new JSONObject().put("id", chat).put("name", text(x, Notification.EXTRA_TITLE)).put("text", last.length() > 240 ? last.substring(0, 240) : last).put("count", messages == null ? 1 : Math.max(1, messages.length)).put("time", n.getPostTime()));
             }
         } catch (Exception e) { android.util.Log.w("DeskPanel", "telegram", e); }
         unread = out.toString();

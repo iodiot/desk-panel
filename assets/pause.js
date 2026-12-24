@@ -67,5 +67,5 @@ function pause(kind,n,quiet){
 }
 let lastHour=null;
 function hourly(){const t=time(Date.now()),h=+t.slice(0,2);if(lastHour===null)lastHour=t.slice(3)==='00'?-1:h;if(h===lastHour)return;lastHour=h;
-  if(t.slice(3)>'01'||h<7||h>21||document.hidden||/night|empty/.test(document.body.className))return;
+  if(t.slice(3)>'01'||h<7||h>21||document.hidden||/night|empty/.test(document.body.className)||$('week').className)return;
   const kind=['Quote','Formula','Code'][(h-7)%3];pause(kind,nextOf(kind))}

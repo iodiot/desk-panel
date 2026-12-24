@@ -40,31 +40,43 @@ final class Store {
         }
         JSONArray apps = new JSONArray();
         List<JSONObject> reviews = new ArrayList<>();
+        int failed = 0;
         for (String[] app : APPS) {
             JSONObject row = new JSONObject().put("name", app[1]);
-            JSONArray found = new JSONObject(get("https://itunes.apple.com/lookup?country=us&id=" + app[0], null)).getJSONArray("results");
-            if (found.length() > 0) {
-                JSONObject r = found.getJSONObject(0);
-                row.put("live", r.optString("version")).put("released", r.optString("currentVersionReleaseDate"))
-                   .put("icon", r.optString("artworkUrl100")).put("rating", r.optDouble("averageUserRating", 0))
-                   .put("ratings", r.optInt("userRatingCount"));
-            }
-            boolean done = false;
-            if (token != null) {
-                try {
-                    row.put("versions", versions(app[0], token));
-                    connectReviews(app, token, reviews);
-                    done = true;
-                } catch (Refused e) {
-                    note = "App Store Connect refused the key (" + e.code + "). Check its role.";
+            try {
+                JSONArray found = new JSONObject(get("https://itunes.apple.com/lookup?country=us&id=" + app[0], null)).getJSONArray("results");
+                if (found.length() > 0) {
+                    JSONObject r = found.getJSONObject(0);
+                    row.put("live", r.optString("version")).put("released", r.optString("currentVersionReleaseDate"))
+                       .put("icon", r.optString("artworkUrl100")).put("rating", r.optDouble("averageUserRating", 0))
+                       .put("ratings", r.optInt("userRatingCount"));
                 }
+                boolean done = false;
+                if (token != null) {
+                    try {
+                        row.put("versions", versions(app[0], token));
+                        connectReviews(app, token, reviews);
+                        done = true;
+                    } catch (Refused e) {
+                        note = "App Store Connect refused the key (" + e.code + "). Check its role.";
+                    }
+                }
+                if (!done && found.length() > 0) publicReviews(app, reviews);
+            } catch (IOException | JSONException e) {
+                // Apple didn't answer for this one: what was known stays.
+                failed++;
+                android.util.Log.w("DeskPanel", "skipped " + app[1], e);
+                row = before(app[1], row);
             }
-            if (!done && found.length() > 0) publicReviews(app, reviews);
             apps.put(row);
         }
+        if (failed == APPS.length) throw new IOException("no connection");
         reviews.sort((a, b) -> b.optString("date").compareTo(a.optString("date")));
         JSONArray news = new JSONArray();
-        try { news = News.collect(dir); } catch (Exception e) { android.util.Log.w("DeskPanel", "news", e); }
+        try {
+            news = News.collect(dir);
+            if (news.length() == 0) news = new JSONObject(read("last.json")).getJSONArray("news");
+        } catch (Exception e) { android.util.Log.w("DeskPanel", "news", e); }
         return new JSONObject().put("apps", apps).put("news", news).put("holidays", holidays())
             .put("place", new JSONObject().put("city", CITY).put("zone", ZONE).put("lat", LAT).put("lon", LON))
             .put("weather", optional(WEATHER, "weather")).put("radar", optional(RADAR, "radar"))
@@ -118,6 +130,37 @@ final class Store {
         try { return new JSONArray(mac("/active")).getInt(0) < 180; } catch (Exception e) { return false; }
     }
 
+    /** Copies days that changed since the last time to the Mac. Whatever fails is sent again an hour later. */
+    void backUp() {
+        File[] all = Stats.folder(dir).listFiles((d, n) -> !n.endsWith(".tmp"));
+        File mark = new File(dir, "backup.txt");
+        long since = 0, start = System.currentTimeMillis();
+        try { since = Long.parseLong(read("backup.txt").trim()); } catch (Exception ignored) { }
+        if (all == null) return;
+        try {
+            JSONObject conf = new JSONObject(read("mac.json"));
+            int port = new URL(conf.getString("url")).getPort();
+            for (File f : all) {
+                if (f.lastModified() < since) continue;
+                HttpURLConnection c = (HttpURLConnection) new URL("http", conf.getString("ip"), port, "/stats/" + f.getName()).openConnection();
+                c.setConnectTimeout(4000);
+                c.setReadTimeout(9000);
+                c.setRequestMethod("PUT");
+                c.setDoOutput(true);
+                c.setRequestProperty("X-Token", conf.getString("token"));
+                byte[] body = Files.readAllBytes(f.toPath());
+                c.setFixedLengthStreamingMode(body.length);
+                try {
+                    try (OutputStream out = c.getOutputStream()) { out.write(body); }
+                    int code = c.getResponseCode();
+                    // 409: the Mac has more of that day than this phone does.
+                    if (code != 200 && code != 409) throw new IOException("HTTP " + code);
+                } finally { c.disconnect(); }
+            }
+            Files.write(mark.toPath(), String.valueOf(start).getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) { android.util.Log.w("DeskPanel", "backup " + e); }
+    }
+
     /** New items for the hourly minute; the last ones stay when the Mac is away. */
     String pauses() {
         String fresh = mac("/pauses");
@@ -132,6 +175,14 @@ final class Store {
         try { return new JSONObject(get(url, null)); }
         catch (Exception e) { android.util.Log.w("DeskPanel", "skipped " + url, e); }
         try { return new JSONObject(read("last.json")).optJSONObject(name); } catch (Exception e) { return null; }
+    }
+
+    private JSONObject before(String name, JSONObject none) {
+        try {
+            JSONArray old = new JSONObject(read("last.json")).getJSONArray("apps");
+            for (int i = 0; i < old.length(); i++) if (name.equals(old.getJSONObject(i).getString("name"))) return old.getJSONObject(i);
+        } catch (Exception ignored) { }
+        return none;
     }
 
     /** The newest version of each platform. */

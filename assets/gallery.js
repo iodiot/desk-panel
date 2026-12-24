@@ -4,7 +4,7 @@ function setHeat(json){heat=JSON.parse(json);if($('week').className&&page)drawPa
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mixed=(a,b,t)=>{const p=rgb(a),q=rgb(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
 const glow=t=>t<.35?mixed('#2a2621','#6f97c9',t/.35):t<.7?mixed('#6f97c9','#e3a857',(t-.35)/.35):mixed('#e3a857','#fff0d2',Math.min(1,(t-.7)/.3));
 const head=(title,side)=>{const e=el('title');e.append(el('',title),el('',side));return e};
-const sum=l=>l.reduce((a,b)=>a+b,0),slots=t=>(heat[iso(t)]||{slots:[]}).slots,dayName=(t,n)=>`<text x="44" y="Y" class="${n===6?'now':''}">${weekday(t)}</text>`;
+const sum=l=>l.reduce((a,b)=>a+b,0),slots=t=>(heat[iso(t)]||{}).slots||[],dayName=(t,n)=>`<text x="44" y="Y" class="${n===6?'now':''}">${weekday(t)}</text>`;
 /** Movement between six and ten in the evening, n values. The level that counts as a lot comes from the busiest tenth, so one wild moment doesn't dim the rest. */
 function series(t,n){const s=slots(t),per=192/n;return[...Array(n)].map((_,i)=>{let v=0;for(let k=Math.round(i*per);k<Math.round((i+1)*per);k++)v+=s[72+k]||0;return v})}
 function level(all){const l=all.filter(v=>v>0).sort((a,b)=>a-b);return l.length?l[Math.floor(l.length*.92)]:1}
@@ -63,9 +63,9 @@ function week(){page=0;play();clearInterval(turner);$('week').className='on';dra
 function show(){week();stay(PAGES.length*9000);let n=0;turner=setInterval(()=>{if(++n<PAGES.length)turn(1)},9000)}
 /** The page follows the finger; a short pull lets it spring back, a touch without a pull goes on to the next. */
 {let from=null;const w=$('week');
-  w.addEventListener('pointerdown',e=>{if(e.target.closest('.close'))return closeWeek();from=[e.clientX,e.clientY];drag=0;clearInterval(turner);rest()});
+  w.addEventListener('pointerdown',e=>{if(e.target.closest('.close'))return closeWeek();from=[e.clientX,e.clientY];drag=0;clearInterval(turner);clearInterval(film);rest()});
   w.addEventListener('pointermove',e=>{if(!from)return;drag=(e.clientX-from[0])*.8;if(Math.abs(drag)>6)sheet.style.transform=`translateX(${drag}px)`});
   const up=e=>{if(!from)return;const dx=e.type==='pointerup'?e.clientX-from[0]:0;from=null;stay();
     if(Math.abs(dx)>=45)turn(dx>0?-1:1);else if(e.type==='pointerup'&&Math.abs(dx)<12)turn(1);
-    else{sheet.animate([{transform:`translateX(${drag}px)`},{transform:'none'}],{duration:300,easing:SOFT});sheet.style.transform='';drag=0}};
+    else{sheet.animate([{transform:`translateX(${drag}px)`},{transform:'none'}],{duration:300,easing:SOFT});sheet.style.transform='';drag=0;play()}};
   w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up)}
