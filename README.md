@@ -2,6 +2,10 @@
 
 Turns a spare Android phone into a desk display: clock, weather, what to wear, and a rolling list of what matters today.
 
+![The panel: clock, weather and a list of cards](docs/panel.png)
+
+![A message filling the screen](docs/alert.png)
+
 - **Left:** clock, current sky, temperature, a figure dressed for the weather, and a line for the next hours with sunset and rain. A rain radar joins in when there is rain nearby.
 - **Right:** Telegram chats, public holidays, calendar, open Claude Code sessions, mail, a Spanish word of the day, headlines translated into Russian, and App Store status. Drag to scroll; it rolls on after five seconds.
 - **Alerts:** a private message, an App Store decision, a finished session or an event in 15 minutes fills the screen for a minute with a soft chime.
@@ -34,3 +38,7 @@ City, coordinates, time zone and apps are at the top of `Store.java`; night hour
 ## Data
 
 Weather by [Open-Meteo](https://open-meteo.com), radar by [RainViewer](https://www.rainviewer.com), map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, holidays by [Nager.Date](https://date.nager.at), translation by [MyMemory](https://mymemory.translated.net). Mail, messages and calendar stay on the phone.
+
+## License
+
+[MIT](LICENSE)
