@@ -48,6 +48,7 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 .app{display:flex;align-items:center;gap:16px;padding:20px 20px 20px 16px;margin-bottom:10px;border-radius:24px;background:#16130f;font-size:22px}
 #track{display:flow-root}
 .app .icon{background:#0006}
+.power{background:#1b2a14;gap:26px;align-items:flex-start}.cell{flex:1;min-width:0}.cell .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em}.level{font:34px/1.2 serif}.charge{height:8px;border-radius:4px;background:#0007;margin:5px 0 7px;overflow:hidden}.charge div{height:100%;border-radius:4px;background:var(--good)}.low .charge div{background:var(--bad)}.low .level{color:var(--bad)}
 .chat{background:#10263a}.holiday{background:#33160f}.event{background:#16291a}.mac{background:#201a33}.mail{background:#2e210d}.word{background:#33142a}.news{background:#0d2a2a}
 .icon{width:54px;height:54px;border-radius:14px;background:var(--line);display:grid;place-items:center;font:27px serif;color:var(--soft);overflow:hidden;flex:none}
 .icon img{width:100%;height:100%;opacity:.85}
@@ -87,7 +88,7 @@ PREPARE_FOR_SUBMISSION:['In preparation','none'],READY_FOR_REVIEW:['Ready to sub
 const PLATFORMS={IOS:'iOS',MAC_OS:'Mac',TV_OS:'TV',VISION_OS:'Vision'};
 const time=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:zone});
 const day=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:zone});
-let apps=[],mail=[],news=[],events=[],holidays=[],chats=[],mac=[],locked=false,fed=false,built='';
+let apps=[],mail=[],news=[],events=[],holidays=[],chats=[],mac=[],power=[],locked=false,fed=false,built='';
 let zone='Europe/Madrid',place=null,wx=null,cards=[],at=0,frames=[],frame=0;
 let updated=0,note='',offline=false;
 function foot(){
@@ -147,6 +148,11 @@ const chatRow=t=>item('chat','Telegram · '+t.name+(t.count>1?` · ${t.count} me
 const span=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'under a minute':m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
 const macState=m=>m.busy?'working '+span(Date.now()-m.since):'waiting for you';
 function macRow(m){const row=item('mac'+(m.busy?' busy':''),'Claude Code · '+m.project,m.name,macState(m));row.dataset.mac=m.id;row.firstChild.textContent='>_';return row}
+/** One card for every battery the Mac can see; levels change in place. */
+function fillPower(row){row.replaceChildren(...power.slice(0,4).map(p=>{
+  const e=el('cell'+(p.level<=20&&!p.charging?' low':'')),bar=el('charge'),fill=el('');fill.style.width=p.level+'%';bar.append(fill);
+  e.append(el('small',p.name),el('level',p.level+'%'),bar,el('small',p.charging?'charging':!p.now?'last known':p.case!=null?'case '+p.case+'%':''));return e}))}
+function powerRow(){const row=el('app power');fillPower(row);return row}
 /** Session states change in place, without waiting for the end of a lap. */
 /** Full-screen alerts: a minute each, winking for the first ten seconds; a touch closes them. */
 const GLOW={chat:'#2f86c8',good:'#3f9a4c',wait:'#c98a2b',bad:'#c8432f',none:'#8a7a66',mac:'#7a5cd6',event:'#3f9a4c'},started=Date.now();
@@ -208,7 +214,7 @@ function watchFeed(){
     announce({id:key,who:'Calendar · '+time(e.begin)+(e.place?' · '+e.place:''),what:e.title,glow:GLOW.event})});
 }
 let heard=0,jumped=0;
-function setLive(t,m){chats=JSON.parse(t);mac=JSON.parse(m);watchChats();watchMac();
+function setLive(t,m,b){chats=JSON.parse(t);mac=JSON.parse(m);power=JSON.parse(b);document.querySelectorAll('.power').forEach(fillPower);watchChats();watchMac();
   document.querySelectorAll('[data-mac]').forEach(e=>{const x=mac.find(v=>v.id===e.dataset.mac);e.classList.toggle('busy',!!x&&x.busy);e.lastChild.textContent=x?macState(x):'closed'});
   // A new message starts the list over, so it shows at the top at once; in a lively chat, once a minute at most.
   const newest=Math.max(0,...chats.map(c=>c.time)),jump=!held&&newest>heard&&Date.now()-jumped>60000;
@@ -225,9 +231,9 @@ function eventRow(e){
 function build(now){
   if(!apps.length||!fed)return;
   const fresh=mail.filter(m=>Date.now()-m.time<3*864e5&&!status(m)).slice(0,12);
-  const key=JSON.stringify([holidays.length,chats,mac.map(m=>m.id+m.name),apps,news,fresh,events,locked,apps.map(fromMail),day(Date.now())]);if(key===built)return;
+  const key=JSON.stringify([holidays.length,chats,mac.map(m=>m.id+m.name),power.map(p=>p.name),apps,news,fresh,events,locked,apps.map(fromMail),day(Date.now())]);if(key===built)return;
   const t=$('track');if(t.classList.contains('roll')&&!now)return;built=key;
-  const rows=()=>[...(locked?[]:chats.map(chatRow)),...holidayRows(),...(locked?[]:[...events.map(eventRow),...mac.map(macRow)]),...(locked?[]:fresh.map(m=>item('mail',m.from,m.subject,when(m.time)))),
+  const rows=()=>[...(locked?[]:chats.map(chatRow)),...holidayRows(),...(locked?[]:[...events.map(eventRow),...mac.map(macRow)]),...(power.length?[powerRow()]:[]),...(locked?[]:fresh.map(m=>item('mail',m.from,m.subject,when(m.time)))),
     wordRow(),...news.map(n=>item('news',n.source,n.title,when(n.time))),...apps.map(appRow)];
   t.className='';t.replaceChildren(...rows());
   const h=t.scrollHeight;if(h<=$('feed').clientHeight)return;

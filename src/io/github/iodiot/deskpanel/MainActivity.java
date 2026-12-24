@@ -19,7 +19,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private Store store;
     private final ExecutorService macWork = Executors.newSingleThreadExecutor();
-    private volatile String sessions = "[]";
+    private volatile String sessions = "[]", batteries = "[]";
     private final ExecutorService lookWork = Executors.newSingleThreadExecutor();
     private volatile boolean looking;
     private boolean gone;
@@ -100,9 +100,10 @@ public final class MainActivity extends Activity {
         if (asking) return;
         asking = true;
         macWork.execute(() -> {
-            String now = store.mac();
+            String now = store.mac("/sessions"), power = now == null ? null : store.mac("/devices");
+            if (power != null) batteries = power;
             if (now != null) { sessions = now; missed = 0; }
-            else if (++missed >= 6) sessions = "[]";
+            else if (++missed >= 6) sessions = batteries = "[]";
             main.post(() -> { asking = false; if (!isDestroyed()) mail(); });
         });
     }
@@ -112,7 +113,7 @@ public final class MainActivity extends Activity {
         if (!ready) return;
         web.evaluateJavascript("setFeed(" + JSONObject.quote(MailListener.read(getFilesDir())) + ","
             + JSONObject.quote(Agenda.read(this).toString()) + ",false)", null);
-        web.evaluateJavascript("setLive(" + JSONObject.quote(MailListener.unread) + "," + JSONObject.quote(sessions) + ")", null);
+        web.evaluateJavascript("setLive(" + JSONObject.quote(MailListener.unread) + "," + JSONObject.quote(sessions) + "," + JSONObject.quote(batteries) + ")", null);
     }
 
     private void load() {

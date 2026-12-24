@@ -95,8 +95,8 @@ final class Store {
         return out;
     }
 
-    /** Claude Code sessions from the Mac, or null when it can't be reached. The .local name comes and goes, so its last address is kept. */
-    String mac() {
+    /** "/sessions" (Claude Code) or "/devices" (batteries) from the Mac, or null when it can't be reached. The .local name comes and goes, so its last address is kept. */
+    String mac(String path) {
         try {
             JSONObject conf = new JSONObject(read("mac.json"));
             URL url = new URL(conf.getString("url"));
@@ -109,7 +109,7 @@ final class Store {
                 }
             } catch (UnknownHostException ignored) { }
             if (ip.isEmpty()) return null;
-            return new JSONArray(get(new URL("http", ip, url.getPort(), url.getFile()).toString(), "X-Token", conf.getString("token"))).toString();
+            return new JSONArray(get(new URL("http", ip, url.getPort(), path).toString(), "X-Token", conf.getString("token"))).toString();
         } catch (Exception e) { return null; }
     }
 

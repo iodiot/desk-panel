@@ -1,6 +1,6 @@
 #!/usr/bin/python3
-"""Tells the desk panel which Claude Code sessions are open: name, project and state, nothing else."""
-import hmac, http.server, json, os, pathlib, time
+"""Tells the desk panel which Claude Code sessions are open (name, project, state) and how charged the Mac and its headphones are."""
+import hmac, http.server, json, os, pathlib, re, subprocess, threading, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 TOKEN = (HERE / "token").read_text().strip()
@@ -36,12 +36,54 @@ def sessions():
     return sorted(out, key=lambda s: (not s["busy"], -s["since"]))[:6]
 
 
+levels = []
+last_seen = {}
+
+
+def run(*command):
+    return subprocess.run(command, capture_output=True, text=True, timeout=30).stdout
+
+
+def read_levels():
+    """The Mac itself, then Bluetooth devices. macOS keeps the last known level of ones that are away: those count for a day."""
+    out = []
+    mac = re.search(r"(\d+)%; ([^;]+)", run("/usr/bin/pmset", "-g", "batt"))
+    if mac:
+        out.append({"name": "MacBook", "level": int(mac[1]), "charging": mac[2] in ("charging", "charged", "finishing charge"), "now": True})
+    for bus in json.loads(run("/usr/sbin/system_profiler", "SPBluetoothDataType", "-json"))["SPBluetoothDataType"]:
+        for key in ("device_connected", "device_not_connected"):
+            for device in bus.get(key, []):
+                for name, d in device.items():
+                    part = {k[19:].lower(): int(v.rstrip("%")) for k, v in d.items() if k.startswith("device_batteryLevel")}
+                    if not part:
+                        continue
+                    now = key == "device_connected"
+                    if now or last_seen.get(name, (None,))[0] != part:
+                        last_seen[name] = (part, time.time())
+                    if time.time() - last_seen[name][1] > 86400:
+                        continue
+                    ears = [part[k] for k in ("left", "right", "main") if k in part] or list(part.values())
+                    out.append({"name": name, "level": min(ears), "case": part.get("case"), "charging": False, "now": now})
+    return out
+
+
+def watch_levels():
+    global levels
+    while True:
+        try:
+            levels = read_levels()
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            pass
+        time.sleep(60)
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     timeout = 10
 
     def do_GET(self):
-        ok = self.path == "/sessions" and hmac.compare_digest(self.headers.get("X-Token", ""), TOKEN)
-        body = json.dumps(sessions(), ensure_ascii=False).encode() if ok else b""
+        known = {"/sessions": sessions, "/devices": lambda: levels}
+        ok = self.path in known and hmac.compare_digest(self.headers.get("X-Token", ""), TOKEN)
+        body = json.dumps(known[self.path](), ensure_ascii=False).encode() if ok else b""
         self.send_response(200 if ok else 404)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -53,4 +95,5 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    threading.Thread(target=watch_levels, daemon=True).start()
     http.server.ThreadingHTTPServer(("0.0.0.0", 8737), Handler).serve_forever()
