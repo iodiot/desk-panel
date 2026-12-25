@@ -69,6 +69,12 @@ public final class MainActivity extends Activity {
         web.getSettings().setUserAgentString("DeskPanel/1.0 (Android)");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            /** Pictures from messages: they live in memory and have no address of their own. */
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                if (!"photo.panel".equals(r.getUrl().getHost())) return null;
+                byte[] jpeg = MailListener.photos.get(r.getUrl().getLastPathSegment());
+                return new WebResourceResponse("image/jpeg", null, new java.io.ByteArrayInputStream(jpeg == null ? new byte[0] : jpeg));
+            }
             /** The page's own process died, for lack of memory for example: start over. */
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { android.util.Log.w("DeskPanel", "page died"); ready = false; recreate(); return true; }
             @Override public void onPageFinished(WebView v, String url) {

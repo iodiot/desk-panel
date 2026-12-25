@@ -75,6 +75,11 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 #alert>*{position:relative}
 #alert .who{font:34px sans-serif;color:var(--ink);opacity:.85;margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #alert .what{font:68px/1.1 serif;color:#fff;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden;overflow-wrap:break-word}
+/* A picture as large as fits, over its own blurred self. */
+#alert.photo:before,#alert.photo.wink:before{background:var(--pic) center/cover;filter:blur(36px) brightness(.45);inset:-60px;opacity:1;animation:none}
+#alert.photo:after{content:'';position:absolute;inset:0;background:var(--pic) center/contain no-repeat}
+#alert.photo{overflow:hidden}#alert.photo>*{z-index:1}#alert.photo .who,#alert.photo .what{position:absolute;left:24px;margin:0;padding:6px 16px;border-radius:14px;background:#000a;opacity:1;max-width:calc(100% - 48px);box-sizing:border-box}
+#alert.photo .who{top:20px;font-size:26px}#alert.photo .what{bottom:46px;font-size:34px;-webkit-line-clamp:2}#alert.photo .what:empty{display:none}
 #alert .left{position:absolute;left:60px;bottom:26px;height:10px;width:calc(100% - 120px);border-radius:5px;background:#fff;opacity:.8;transform-origin:left}
 @keyframes left{to{transform:scaleX(0)}}
 #pause{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:center;padding:18px 44px;background:#000;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 1.6s}
@@ -295,22 +300,29 @@ function nextAlert(){clearTimeout(ending);clearTimeout(calm);showing=null;const 
 function open(a,same){
   const box=$('alert'),[who,what,left]=box.children;who.textContent=a.who;what.textContent=a.what;
   what.className='what';if(!same)box.className='on wink';box.style.setProperty('--glow',a.glow);
-  fit(what,box,120,120);const ms=queue.length?15000:60000;showing={id:a.id,at:Date.now()};
-  if(!same){chime(a.glow===GLOW.bad);box.className='on wink';calm=setTimeout(()=>box.classList.remove('wink'),10000)}
+  box.classList.toggle('photo',!!a.photo);if(a.photo){box.style.setProperty('--pic',`url("https://photo.panel/${encodeURIComponent(a.photo)}")`);what.style.fontSize='';what.textContent=/^(🖼\s*)?(Photo|Sticker)?$/u.test(a.what)?'':a.what.replace(/^🖼\s*/u,'')}
+  else fit(what,box,120,120);const ms=queue.length?15000:60000;showing={id:a.id,at:Date.now()};
+  if(!same){chime(a.glow===GLOW.bad);calm=setTimeout(()=>box.classList.remove('wink'),10000)}
   left.style.animation='none';void left.offsetWidth;left.style.animation=`left ${ms}ms linear forwards`;
   clearTimeout(ending);ending=setTimeout(nextAlert,ms);
 }
 function dropAlert(id){queue=queue.filter(q=>q.id!==id);if(showing&&showing.id===id)nextAlert()}
 $('alert').onclick=nextAlert;
 const recent=t=>t>started&&Date.now()-t<180000;
+let said={},rung={};
 function watchChats(){
-  const who=c=>c.id||c.name,keys=new Map(chats.map(c=>[who(c),c.count+'|'+c.text]));
-  if(chatKeys)chats.forEach(c=>{const id='chat:'+who(c);
-    if(chatKeys.get(who(c))===keys.get(who(c))||!recent(c.time))return;
-    // A lively chat rings once in three minutes; while it is on screen only the text changes.
-    if(!(showing&&showing.id===id)&&Date.now()-(rang[id]||0)<180000)return;
-    rang[id]=Date.now();announce({id,who:'Telegram · '+c.name,what:c.text||'New message',glow:GLOW.chat})});
-  if(chatKeys)[...chatKeys.keys()].filter(n=>!keys.has(n)).forEach(n=>{dropAlert('chat:'+n);delete rang['chat:'+n]});
+  const who=c=>c.id||c.name,keys=new Map(chats.map(c=>[who(c),c.count+'|'+c.text+'|'+c.photo]));
+  chats.forEach(c=>{const k=who(c),id='chat:'+k,was=said[k]||0,here=showing&&showing.id===id;said[k]=Math.max(was,c.time);
+    if(!chatKeys)return;
+    const card={id,who:'Telegram · '+c.name,what:c.text||'New message',photo:c.photo,glow:GLOW.chat},last=rung[k]||{};
+    // The same message once more: only its picture may have arrived meanwhile.
+    if(c.time<=was){if(here&&chatKeys.get(k)!==keys.get(k)||c.photo&&last.time===c.time&&!last.photo&&Date.now()-rang[id]<120000){rung[k]={time:c.time,photo:c.photo};announce(card)}return}
+    if(!recent(c.time))return;
+    // A lively chat rings once in three minutes; while it is on screen only the text changes. A picture always comes up.
+    if(!here&&!c.photo&&Date.now()-(rang[id]||0)<180000)return;
+    rang[id]=Date.now();rung[k]={time:c.time,photo:c.photo};announce(card)});
+  // Read elsewhere: the message leaves. Telegram takes a notification away for a moment to renew it, so wait and look again.
+  if(chatKeys)[...chatKeys.keys()].filter(n=>!keys.has(n)).forEach(n=>setTimeout(()=>{if(!chats.some(c=>who(c)===n)){dropAlert('chat:'+n);delete rang['chat:'+n]}},2000));
   chatKeys=keys;
 }
 function watchMac(){mac.forEach(m=>{

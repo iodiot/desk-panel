@@ -3,9 +3,13 @@ package io.github.iodiot.deskpanel;
 import android.app.Notification;
 import android.os.Bundle;
 import android.service.notification.*;
-import java.io.File;
+import android.graphics.*;
+import android.os.Handler;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.*;
+import java.util.concurrent.*;
 import java.util.regex.Pattern;
 import org.json.*;
 
@@ -39,12 +43,45 @@ public final class MailListener extends NotificationListenerService {
                 Bundle x = n.getNotification().extras;
                 android.os.Parcelable[] messages = x.getParcelableArray(Notification.EXTRA_MESSAGES);
                 String last = text(x, Notification.EXTRA_TEXT);
-                out.put(new JSONObject().put("id", chat).put("name", text(x, Notification.EXTRA_TITLE)).put("text", last.length() > 240 ? last.substring(0, 240) : last).put("count", messages == null ? 1 : Math.max(1, messages.length)).put("time", n.getPostTime()));
+                // Telegram puts the same notification up again and again: the message's own time tells what is new.
+                Bundle newest = null;
+                if (messages != null) for (android.os.Parcelable m : messages) if (m instanceof Bundle && (newest == null || ((Bundle) m).getLong("time") >= newest.getLong("time"))) newest = (Bundle) m;
+                long time = newest == null || newest.getLong("time") == 0 ? n.getPostTime() : newest.getLong("time");
+                String type = newest == null ? null : newest.getString("type");
+                android.net.Uri uri = type == null || !type.startsWith("image/") ? null : newest.getParcelable("uri");
+                out.put(new JSONObject().put("id", chat).put("name", text(x, Notification.EXTRA_TITLE)).put("text", last.length() > 240 ? last.substring(0, 240) : last).put("count", messages == null ? 1 : Math.max(1, messages.length)).put("time", time).put("photo", uri == null ? "" : photo(chat + "-" + time, uri)));
             }
         } catch (Exception e) { android.util.Log.w("DeskPanel", "telegram", e); }
         unread = out.toString();
         Runnable r = onChange;
         if (r != null) r.run();
+    }
+
+    /** The newest pictures, in memory only, by the names the page asks for. */
+    static final Map<String, byte[]> photos = Collections.synchronizedMap(new LinkedHashMap<String, byte[]>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, byte[]> e) { return size() > 6; }
+    });
+    private final Set<String> opening = Collections.synchronizedSet(new HashSet<>());
+    private final ExecutorService work = Executors.newSingleThreadExecutor();
+
+    /** The picture's name once it is ready; until then nothing, and the list is sent again when it is. */
+    private String photo(String name, android.net.Uri uri) {
+        if (photos.containsKey(name)) return name;
+        if (opening.add(name)) work.execute(() -> {
+            try {
+                Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), uri), (d, info, source) -> {
+                    int longest = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                    d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                    if (longest > 2400) d.setTargetSampleSize((longest + 2399) / 2400);
+                });
+                ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+                b.compress(Bitmap.CompressFormat.JPEG, 90, jpeg);
+                photos.put(name, jpeg.toByteArray());
+                new Handler(getMainLooper()).post(this::telegram);
+            } catch (Exception e) { android.util.Log.w("DeskPanel", "photo " + e); }
+            finally { opening.remove(name); }
+        });
+        return "";
     }
 
     @Override public void onNotificationPosted(StatusBarNotification n) {
