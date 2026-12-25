@@ -14,7 +14,7 @@ Turns a spare Android phone into a desk display: clock, weather, what to wear, a
 - **Right:** Telegram chats, public holidays, calendar, open Claude Code sessions, battery levels of the Mac and its headphones, mail, a Spanish word of the day, posts of public Telegram channels, and App Store status. Drag to scroll; it rolls on after five seconds.
 - **Alerts:** a private message, an App Store decision, a finished session or an event in 15 minutes fills the screen for a minute with a soft thump.
 - **Every hour**, from 7:00 to 21:00: a minute with a quote, a formula or a piece of code. Over a thousand are built in (`assets/stock.js`), enough for ten weeks without a repeat.
-- **Night:** the screen sleeps from 22:00 to 06:00 while the phone is charging. If the Mac is in use, it shows only the time, in the faintest light.
+- **Night:** the screen sleeps from 22:00 to 06:00 while the phone is charging. While the Mac is in use, and for an hour after, it shows only the time, in the faintest light.
 
 Plain Java and one HTML page, no libraries. Android 11 or later.
 

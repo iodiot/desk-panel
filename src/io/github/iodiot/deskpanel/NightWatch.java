@@ -16,8 +16,14 @@ public final class NightWatch extends BroadcastReceiver {
         PendingResult result = goAsync();
         new Thread(() -> {
             try {
-                if (Morning.plugged(c) && !MainActivity.visible && new Store(c.getFilesDir()).macInUse()) Morning.wake(c);
                 plan(c);
+                if (!Morning.plugged(c) || MainActivity.visible) return;
+                // The Wi-Fi dozes with the phone and may lose the first question or two.
+                Store store = new Store(c.getFilesDir());
+                long start = SystemClock.elapsedRealtime();
+                int idle = store.macIdle();
+                while (idle < 0 && SystemClock.elapsedRealtime() - start < 5000) { SystemClock.sleep(1000); idle = store.macIdle(); }
+                if (idle >= 0 && idle < 180) Morning.wake(c);
             } finally { result.finish(); }
         }).start();
     }

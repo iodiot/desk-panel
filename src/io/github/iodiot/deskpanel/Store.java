@@ -1,5 +1,6 @@
 package io.github.iodiot.deskpanel;
 
+import android.os.SystemClock;
 import android.util.Base64;
 import java.io.*;
 import java.net.*;
@@ -126,9 +127,22 @@ final class Store {
     }
 
     /** The Mac was touched in the last three minutes. Asleep or away counts as no. */
-    boolean macInUse() {
-        try { return new JSONArray(mac("/active")).getInt(0) < 180; } catch (Exception e) { return false; }
+    boolean macInUse() { int idle = macIdle(); return idle >= 0 && idle < 180; }
+
+    /** Seconds since the Mac was touched, or -1 when it doesn't answer. */
+    int macIdle() {
+        try {
+            int idle = new JSONArray(mac("/active")).getInt(0);
+            if (idle < 180) macUsed = SystemClock.elapsedRealtime() - idle * 1000L;
+            return idle;
+        } catch (Exception e) { return -1; }
     }
+
+    /** The night clock stays on this long after the Mac was last touched: a shower or a tea is not yet sleep. */
+    private static final long LINGER = 60 * 60_000L;
+    private static volatile long macUsed = -LINGER;
+
+    static boolean macLately() { return SystemClock.elapsedRealtime() - macUsed < LINGER; }
 
     /** Copies days that changed since the last time to the Mac. Whatever fails is sent again an hour later. */
     void backUp() {

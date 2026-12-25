@@ -102,7 +102,7 @@ public final class MainActivity extends Activity {
         @Override public void run() {
             mail();
             mac();
-            // With nobody home, and at night unless the Mac is in use, the screen goes off by the phone's own timeout.
+            // With nobody home, and at night an hour after the Mac was used, the screen goes off by the phone's own timeout.
             // Morning, Presence and NightWatch wake it.
             look();
             boolean night = Morning.night();
@@ -115,7 +115,7 @@ public final class MainActivity extends Activity {
             String fresh = ticks++ % 3 == 0 ? heat.save() : null;
             if (fresh == null && !heatShown) fresh = heat.toString();
             if (fresh != null) { heatShown = true; web.evaluateJavascript("setHeat(" + JSONObject.quote(fresh) + ")", null); }
-            if (Morning.plugged(MainActivity.this) && (night ? macInUse : !gone)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (Morning.plugged(MainActivity.this) && (night ? Store.macLately() : !gone)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             if (!loading && SystemClock.elapsedRealtime() >= nextLoad) load();
             main.postDelayed(this, 20_000);
