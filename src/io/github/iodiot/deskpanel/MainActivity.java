@@ -60,6 +60,7 @@ public final class MainActivity extends Activity {
         web.setBackgroundColor(0xFF000000);
         web.setVerticalScrollBarEnabled(false);
         web.getSettings().setJavaScriptEnabled(true);
+        web.addJavascriptInterface(new Music(this), "music");
         web.getSettings().setDomStorageEnabled(true);
         // The alert chime plays by itself, as media: the side buttons set its volume.
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
