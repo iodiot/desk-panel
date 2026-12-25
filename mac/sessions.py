@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """Tells the desk panel which Claude Code sessions are open (name, project, state) how charged the Mac and its headphones are, and when it was last touched."""
-import hmac, http.server, json, os, pathlib, re, subprocess, threading, time
+import ctypes, hmac, http.server, json, os, pathlib, re, subprocess, threading, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 TOKEN = (HERE / "token").read_text().strip()
@@ -44,8 +44,14 @@ def pauses():
         return []
 
 
+SCREEN = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+
+
 def idle():
-    """Seconds since somebody touched this Mac."""
+    """Seconds since somebody touched this Mac. The system's count stands still while the Mac sleeps, and a sleeping Mac
+    wakes for a few seconds many times a night with its screen dark: that is not somebody using it."""
+    if SCREEN.CGDisplayIsAsleep(SCREEN.CGMainDisplayID()):
+        return 86400
     found = re.search(r'"HIDIdleTime" = (\d+)', run("/usr/sbin/ioreg", "-c", "IOHIDSystem", "-d", "4"))
     return int(found[1]) // 1_000_000_000 if found else 86400
 
