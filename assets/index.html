@@ -373,6 +373,8 @@ function setLive(t,m,b){chats=JSON.parse(t);mac=JSON.parse(m);power=JSON.parse(b
   const newest=Math.max(0,...chats.map(c=>c.time)),jump=!held&&newest>heard&&Date.now()-jumped>60000;
   if(jump){heard=newest;jumped=Date.now()}build(jump)}
 const when=t=>day(t)===day(Date.now())?time(t):day(t);
+/** Messages, letters and posts of the days before stay in the list until ten in the morning; after that only today's are there. */
+const OLD_UNTIL=10,current=t=>day(t)===day(Date.now())||+time(Date.now()).slice(0,2)<OLD_UNTIL;
 const ICONS={event:'<rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M3 10h18M8 2.500V7M16 2.500V7" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
   holiday:'<path d="m12 2.500 2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.500l-5.900 3.200 1.200-6.600L2.500 9.500l6.600-.900z" fill="currentColor"/>',
   chat:'<path d="M3 11.500 21 4l-3.200 16-5.600-4.300-3 3-.7-5.200L17 7.500 6.600 13z" fill="currentColor"/>',
@@ -412,7 +414,7 @@ const SAFETY=/security alert|new sign-?in|passkey|two-factor|recovery code|data 
   PERSON=/^\W*(re|rv|отв)\s*:/iu,
   PROMO=/expiring soon|free (month|trial)|try \w+ free|upgrade (now|to)|\d+ ?% (off|de descuento|dto)|black friday|cyber monday|rebajas|descuento|oferta|limited time|last chance|pinterest|webinar|is now available to test|скидк|распродаж/i;
 function letters(){const threads=new Set();
-  return mail.filter(m=>Date.now()-m.time<3*864e5&&!status(m)&&!ticketed(m)&&!stage(m)).filter(m=>{const safe=SAFETY.test(m.subject),answer=PERSON.test(m.subject);if(!safe&&!answer&&PROMO.test(m.subject))return false;
+  return mail.filter(m=>Date.now()-m.time<3*864e5&&current(m.time)&&!status(m)&&!ticketed(m)&&!stage(m)).filter(m=>{const safe=SAFETY.test(m.subject),answer=PERSON.test(m.subject);if(!safe&&!answer&&PROMO.test(m.subject))return false;
       const k=m.from+'|'+(safe?'':m.subject).replace(/^\W*((re|rv|fwd?|отв)\s*:\W*)+/iu,'').toLowerCase();if(threads.has(k))return false;threads.add(k);return true})
     .map(m=>({...m,rank:Date.now()-m.time<864e5?SAFETY.test(m.subject)?2:PERSON.test(m.subject)?1:0:0})).sort((a,b)=>b.rank-a.rank||b.time-a.time).map((m,i)=>i&&m.rank===2?{...m,rank:0}:m).slice(0,5)}
 const mailRow=m=>item('mail'+(m.rank===2?' safety':''),m.from,m.subject,when(m.time));
@@ -473,11 +475,11 @@ const rowKey=r=>r.className.replace(' busy','')+'|'+((r.querySelector('.main')||
 /** Two copies of the list roll up without a stop. A changed list keeps the row at the top of the screen in its place. */
 function build(top){
   if(!apps.length||!fed||held&&!top)return;
-  const fresh=letters(),coming=agenda(),game=court(),seats=tickets(),parcels=orders(),long=sitting();stretch=long>=120?Math.floor(long/30)/2:0;
-  const key=JSON.stringify([holidays.length,tune.title,tune.artist,tune.on,stretch,game,seats,parcels,reviews,past,chats,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(todayLine()),apps,news,fresh,coming,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
+  const talks=chats.filter(c=>current(c.time)),posts=news.filter(n=>current(n.time)),fresh=letters(),coming=agenda(),game=court(),seats=tickets(),parcels=orders(),long=sitting();stretch=long>=120?Math.floor(long/30)/2:0;
+  const key=JSON.stringify([holidays.length,tune.title,tune.artist,tune.on,stretch,game,seats,parcels,reviews,past,talks,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(todayLine()),apps,posts,fresh,coming,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
   const t=$('track'),edge=$('feed').getBoundingClientRect().top,seen=top?[]:[...t.children].map(r=>({k:rowKey(r),y:r.getBoundingClientRect()})).filter(r=>r.y.bottom>edge).map(r=>({k:r.k,y:r.y.top-edge}));
-  const rows=()=>[...chats.map(chatRow),...(tune.on==='playing'?[tuneRow()]:[]),...(stretch?[item('break','Time to stretch',about(stretch*60)+' at the Mac without a break','')]:[]),...fresh.filter(m=>m.rank).map(mailRow),...holidayRows(),...coming.soon.map(eventRow),...seats.map(ticketRow),...(coming.later.length?[laterRow(coming.later)]:[]),...(game?[courtRow(game)]:[]),...macRows(),...reviewRows(),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
-    ...(tune.on==='playing'?[]:[tuneRow()]),...(parcels.length?[lines('order','Orders',parcels)]:[]),...fresh.filter(m=>!m.rank).map(mailRow),daily(),...news.map(n=>item('news',n.source,n.title,when(n.time))),...appRows()];
+  const rows=()=>[...talks.map(chatRow),...(tune.on==='playing'?[tuneRow()]:[]),...(stretch?[item('break','Time to stretch',about(stretch*60)+' at the Mac without a break','')]:[]),...fresh.filter(m=>m.rank).map(mailRow),...holidayRows(),...coming.soon.map(eventRow),...seats.map(ticketRow),...(coming.later.length?[laterRow(coming.later)]:[]),...(game?[courtRow(game)]:[]),...macRows(),...reviewRows(),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
+    ...(tune.on==='playing'?[]:[tuneRow()]),...(parcels.length?[lines('order','Orders',parcels)]:[]),...fresh.filter(m=>!m.rank).map(mailRow),daily(),...posts.map(n=>item('news',n.source,n.title,when(n.time))),...appRows()];
   t.className='';t.replaceChildren(...rows());
   const h=t.scrollHeight,n=t.children.length;if(h<=$('feed').clientHeight)return;
   t.append(...rows());t.style.animationDuration=h/SPEED+'s';void t.offsetHeight;t.className='roll';
