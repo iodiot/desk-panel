@@ -21,6 +21,8 @@ public final class MailListener extends NotificationListenerService {
     /** Codes and sign-in links must never reach the panel. */
     private static final Pattern SECRET = Pattern.compile("\\bcode\\b|c[oó]digo|\\bкод\\b|verif|one-time|\\botp\\b|password|contraseña|парол|sign-in link|magic link|log ?in (attempt|link)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final Pattern NOISE = Pattern.compile("indeed|tecnoempleo|job alert|alerta de empleo|unsubscribe|darse de baja|newsletter", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /** Tickets and orders stay until they are used, and their letters are kept at more length: the date is in them. */
+    private static final Pattern AWAITED = Pattern.compile("ticket|entrada|boarding|embarque|pedido|\\border\\b|compra|shipped|on its way|enviad|en camino|reparto|delivered|entregad", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     static volatile Runnable onChange;
     static volatile String unread = "[]";
 
@@ -166,14 +168,15 @@ public final class MailListener extends NotificationListenerService {
     private static String text(Bundle b, String key) { CharSequence c = b.getCharSequence(key); return c == null ? "" : c.toString().trim(); }
 
     private static synchronized void add(File dir, String from, String subject, String body, long time) throws Exception {
+        int most = AWAITED.matcher(subject).find() ? 700 : 200;
         JSONArray out = new JSONArray().put(new JSONObject().put("from", from).put("subject", subject)
-            .put("text", body.length() > 200 ? body.substring(0, 200) : body).put("time", time));
+            .put("text", body.length() > most ? body.substring(0, most) : body).put("time", time));
         JSONArray old = new JSONArray(read(dir));
         for (int i = 0; i < old.length() && out.length() < 60; i++) {
             JSONObject o = old.getJSONObject(i);
             if (o.optString("from").equals(from) && o.optString("subject").equals(subject)) continue;
             // Apple's mail is kept longer: the app statuses come from it.
-            if (System.currentTimeMillis() - o.optLong("time") < (o.optString("from").contains("App Store") ? 30 : 3) * DAY) out.put(o);
+            if (System.currentTimeMillis() - o.optLong("time") < (o.optString("from").contains("App Store") ? 30 : AWAITED.matcher(o.optString("subject")).find() ? 14 : 3) * DAY) out.put(o);
         }
         File tmp = new File(dir, "mail.tmp");
         Files.write(tmp.toPath(), out.toString().getBytes(StandardCharsets.UTF_8));

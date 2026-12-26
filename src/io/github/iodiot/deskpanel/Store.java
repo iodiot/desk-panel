@@ -17,6 +17,7 @@ final class Store {
         {"6845448587", "Pista Sol"}, {"6843608283", "Mindweigh"}, {"6826722530", "Familiar"},
         {"6826629091", "Talewood"}};
     private static final String[] COUNTRIES = {"us", "es", "gb", "ua"};
+    private static final String[] RATED = {"us", "es", "gb", "ua", "pt", "it", "fr", "de", "pl", "mx"};
     // The city on the panel: change these four together.
     static final String CITY = "Barcelona", ZONE = "Europe/Madrid";
     private static final double LAT = 41.39, LON = 2.17;
@@ -71,6 +72,7 @@ final class Store {
             }
             apps.put(row);
         }
+        rate(apps);
         if (failed == APPS.length) throw new IOException("no connection");
         reviews.sort((a, b) -> b.optString("date").compareTo(a.optString("date")));
         JSONArray news = new JSONArray();
@@ -82,7 +84,30 @@ final class Store {
             .put("place", new JSONObject().put("city", CITY).put("zone", ZONE).put("lat", LAT).put("lon", LON))
             .put("weather", optional(WEATHER, "weather")).put("radar", optional(RADAR, "radar"))
             .put("reviews", new JSONArray(reviews.subList(0, Math.min(4, reviews.size()))))
-            .put("connected", keyed).put("note", note == null ? "" : note).put("updated", System.currentTimeMillis());
+            .put("past", Past.today(dir)).put("connected", keyed).put("note", note == null ? "" : note).put("updated", System.currentTimeMillis());
+    }
+
+    /** The shop counts stars country by country: one request for each, all apps at once. */
+    private static void rate(JSONArray apps) throws JSONException {
+        StringBuilder ids = new StringBuilder();
+        for (String[] app : APPS) ids.append(ids.length() == 0 ? "" : ",").append(app[0]);
+        Map<String, double[]> sums = new HashMap<>();
+        for (String country : RATED) {
+            try {
+                JSONArray found = new JSONObject(get("https://itunes.apple.com/lookup?country=" + country + "&id=" + ids, null)).getJSONArray("results");
+                for (int i = 0; i < found.length(); i++) {
+                    JSONObject r = found.getJSONObject(i);
+                    double[] sum = sums.computeIfAbsent(r.optString("trackId"), k -> new double[2]);
+                    int n = r.optInt("userRatingCount");
+                    sum[0] += r.optDouble("averageUserRating", 0) * n;
+                    sum[1] += n;
+                }
+            } catch (IOException | JSONException e) { android.util.Log.w("DeskPanel", "ratings " + country + " " + e); return; }
+        }
+        for (int i = 0; i < apps.length(); i++) {
+            double[] sum = sums.get(APPS[i][0]);
+            if (sum != null) apps.getJSONObject(i).put("rating", sum[1] == 0 ? 0 : sum[0] / sum[1]).put("ratings", (int) sum[1]);
+        }
     }
 
     /** Public holidays in Catalonia, this year and next; each year is asked for once. */
