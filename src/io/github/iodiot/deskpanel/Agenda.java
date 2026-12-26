@@ -20,7 +20,7 @@ final class Agenda {
         ContentUris.appendId(uri, now + 7 * 86_400_000L);
         String[] columns = {Instances.TITLE, Instances.BEGIN, Instances.END, Instances.ALL_DAY, Instances.EVENT_LOCATION};
         try (Cursor q = c.getContentResolver().query(uri.build(), columns, Instances.VISIBLE + "=1 AND " + Instances.SELF_ATTENDEE_STATUS + "!=2", null, Instances.BEGIN)) {
-            while (q != null && q.moveToNext() && out.length() < 6)
+            while (q != null && q.moveToNext() && out.length() < 12)
                 out.put(new JSONObject().put("title", q.isNull(0) ? "(No title)" : q.getString(0)).put("begin", q.getLong(1)).put("end", q.getLong(2))
                     .put("allDay", q.getInt(3) == 1).put("place", q.isNull(4) ? "" : q.getString(4)));
         } catch (Exception e) { android.util.Log.w("DeskPanel", "calendar", e); }

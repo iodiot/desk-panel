@@ -33,6 +33,21 @@ final class Music {
         return (playing(p) ? "playing" : "paused") + (p.getPlaybackInfo().getPlaybackType() == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE ? " elsewhere" : " here");
     }
 
+    /** For the card: what is on and whether it sounds here. */
+    @JavascriptInterface public String now() {
+        MediaController p = player();
+        org.json.JSONObject o = new org.json.JSONObject();
+        try {
+            o.put("on", p == null ? "off" : playing(p) ? "playing" : "paused");
+            android.media.MediaMetadata m = p == null ? null : p.getMetadata();
+            if (m != null) o.put("title", text(m, android.media.MediaMetadata.METADATA_KEY_TITLE)).put("artist", text(m, android.media.MediaMetadata.METADATA_KEY_ARTIST));
+            if (p != null) o.put("here", p.getPlaybackInfo().getPlaybackType() != MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE);
+        } catch (org.json.JSONException ignored) { }
+        return o.toString();
+    }
+
+    private static String text(android.media.MediaMetadata m, String key) { String s = m.getString(key); return s == null ? "" : s; }
+
     private static boolean playing(MediaController p) { return p.getPlaybackState() != null && p.getPlaybackState().getState() == PlaybackState.STATE_PLAYING; }
 
     private MediaController player() {

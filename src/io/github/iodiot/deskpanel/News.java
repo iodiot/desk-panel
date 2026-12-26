@@ -18,7 +18,7 @@ final class News {
     private static final int SHORT = 45, NOTE = 160;
 
     static boolean skip(String body) {
-        int letters = body.replaceAll("[^\\p{L}\\p{N} ]", "").trim().length();
+        int letters = body.replaceAll("https?://\\S+", "").replaceAll("[^\\p{L}\\p{N} ]", "").trim().length();
         return letters < SHORT || AD.matcher(body).find() || letters < NOTE && RAID.matcher(body).find();
     }
 
@@ -45,6 +45,8 @@ final class News {
                     // Many channels sign each post: "Name | Send news | Subscribe".
                     int sign = body.lastIndexOf(source + " |");
                     if (sign >= 0) body = body.substring(0, sign).trim();
+                    // A link can't be opened from here.
+                    body = body.replaceAll("(👉\\s*)?https?://\\S+", "").trim();
                     if (skip(body)) continue;
                     if (body.isEmpty() || System.currentTimeMillis() - at > 36 * 3_600_000L) continue;
                     posts.add(new JSONObject().put("source", source).put("channel", true).put("title", body.length() > 220 ? body.substring(0, 220) + "…" : body).put("time", at));

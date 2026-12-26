@@ -44,6 +44,8 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 .item .main>div:nth-child(2){display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:34px;line-height:1.18}
 .item .main>div:first-child{font-size:22px;color:var(--soft);margin-bottom:3px}
 .app .small{font-size:21px}
+.tune .mark{color:#5fcf86}.safety .mark{color:#f08a6c}
+.item.later .main>div:nth-child(2){display:block;-webkit-line-clamp:none}.later .main>div:nth-child(2)>div{display:flex;gap:14px;font-size:29px;line-height:1.3}.later .main>div:nth-child(2)>div>div:first-child{flex:none;width:112px;white-space:nowrap;color:var(--soft)}.later .main>div:nth-child(2)>div>div:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .word .main .small{font-size:26px;line-height:1.2;margin-top:6px}
 .holiday .mark{color:var(--bad)}.chat .mark{color:var(--rain)}.word .mark{color:#e59ac6}.mac .mark{color:#b3a0e6}.mac.waits{box-shadow:inset 0 0 0 3px var(--wait);background:#2b2140}.mac.waits .mark{color:var(--wait)}.mac.waits .main>div:first-child{color:var(--wait);font-weight:600}
 .icon svg{width:62%;height:62%}
@@ -56,7 +58,7 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 #track{display:flow-root}
 .app .icon{background:#0006}
 .power{background:#1d1b18;gap:26px;align-items:flex-start}.cell{flex:1;min-width:0}.cell .small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em}.level{font:56px/1.15 serif;white-space:nowrap}.power:has(.cell:nth-child(4)) .level{font-size:42px}.power:has(.cell:nth-child(4)){gap:16px}.charge{height:14px;border-radius:4px;background:#0007;margin:5px 0 7px;overflow:hidden}.charge div{height:100%;border-radius:4px;background:var(--good)}.low .charge div{background:var(--bad)}.low .level{color:var(--bad)}
-.chat{background:#10263a}.holiday{background:#33160f}.event{background:#16291a}.mac{background:#201a33}.mail{background:#2e210d}.word{background:#33142a}.news{background:#0d2a2a}
+.chat{background:#10263a}.holiday{background:#33160f}.event{background:#16291a}.mac{background:#201a33}.mail{background:#2e210d}.word{background:#33142a}.news{background:#0d2a2a}.tune{background:#0f2b1a}.safety{background:#3a1510}
 .icon{width:62px;height:62px;border-radius:17px;background:var(--line);display:grid;place-items:center;font:34px serif;color:var(--soft);overflow:hidden;flex:none}
 .icon img{width:100%;height:100%;opacity:.85}
 .main{flex:1;min-width:0}.small{font-size:13px;color:var(--soft)}
@@ -100,7 +102,7 @@ body.night #night{display:flex}
 /* A hairline of light around each card, brightest at the top left, in the card's own colour. */
 .app{position:relative;--edge:200,184,160;background-image:linear-gradient(165deg,rgba(var(--edge),.09),transparent 55%)}
 .app:before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:linear-gradient(150deg,rgba(var(--edge),.85),rgba(var(--edge),.28) 38%,rgba(var(--edge),.14) 70%,rgba(var(--edge),.38));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-.chat{--edge:120,185,235}.holiday{--edge:235,130,105}.event{--edge:150,205,145}.mac{--edge:170,150,235}.mail{--edge:230,175,95}.word{--edge:230,150,200}.news{--edge:115,200,188}
+.chat{--edge:120,185,235}.holiday{--edge:235,130,105}.event{--edge:150,205,145}.mac{--edge:170,150,235}.mail{--edge:230,175,95}.word{--edge:230,150,200}.news{--edge:115,200,188}.tune{--edge:110,205,140}.safety{--edge:235,130,105}
 .mac.waits:before{display:none}
 #week{position:fixed;inset:0;z-index:4;background:#000;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility .4s}#week.on{opacity:1;visibility:visible;pointer-events:auto}
 #week .sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:12px 44px;will-change:transform,opacity}#week>*:not(.sheet){z-index:2}
@@ -259,11 +261,20 @@ function drawWeek(){
 const onLeft=x=>x<$('right').getBoundingClientRect().left-10;
 $('panel').addEventListener('click',e=>{if(onLeft(e.clientX))setTimeout(()=>week(),50)});
 /** Sounds belong to the list: the left side, and a touch that closes a message or a page, are quiet. */
-function hushed(x,y){const t=document.elementFromPoint(x,y);return!t||!!t.closest('#week,#alert,#pause,.diary')||!!t.closest('#panel')&&onLeft(x)}
+function hushed(x,y){const t=document.elementFromPoint(x,y);return!t||!!t.closest('#week,#alert,#pause,.diary,.tune')||!!t.closest('#panel')&&onLeft(x)}
 const EVENING='21:30';let summed='';
 function evenings(){const t=time(Date.now()),d=iso(Date.now());if(t!==EVENING||summed===d)return;
   if(!document.hidden&&!showing&&!$('week').className&&!$('pause').className&&!/night|empty/.test(document.body.className)&&present(todayLine())){summed=d;show()}}
-/** Full-screen alerts: a minute each, winking for the first ten seconds; a touch closes them. */
+/** On Sunday evening one sentence about the week, once there is another to hold it against. */
+let weekly='';
+function sentence(){
+  const now=time(deskNow()),cut=+now.slice(0,2)*60+ +now.slice(3),line=(t,n)=>n===6?lineOf(t).slice(0,cut).padEnd(1440,'.'):lineOf(t);
+  const of=from=>lastDays(from).map(line).filter(l=>/[01M]/.test(l)).map(macTime),mine=of(0),old=of(7),all=l=>l.reduce((a,b)=>a+b,0);
+  if(mine.length<5||old.length<5||!all(mine))return '';
+  const whole=mine.length===old.length,a=whole?all(mine):all(mine)/mine.length,b=whole?all(old):all(old)/old.length,d=Math.abs(a-b),unit=whole?'':' a day';
+  return about(a)+unit+' on the Mac this week, '+(d<(whole?60:20)?'about the same as last week':about(d)+unit+(a>b?' more':' less')+' than last week')}
+function sunday(){const d=iso(Date.now());if(weekly===d||time(Date.now())!=='21:20'||weekday(noon(deskNow()))!=='Sun')return;weekly=d;const s=sentence();if(s)announce({id:'week',who:'Your week',what:s,glow:GLOW.none})}
+/** Full-screen alerts: half a minute each, winking for the first ten seconds; a touch closes them. */
 const GLOW={chat:'#2f86c8',good:'#3f9a4c',wait:'#c98a2b',bad:'#c8432f',none:'#8a7a66',mac:'#7a5cd6',event:'#3f9a4c'},started=Date.now();
 let showing=null,queue=[],ending,calm,told=new Set(),chatKeys=null,rang={},busy={};
 /** The largest letters that fit: everything here is read from across the room. */
@@ -370,13 +381,44 @@ const ICONS={event:'<rect x="3" y="5" width="18" height="16" rx="3" fill="none" 
   holiday:'<path d="m12 2.500 2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.500l-5.900 3.200 1.200-6.600L2.500 9.500l6.600-.900z" fill="currentColor"/>',
   chat:'<path d="M3 11.500 21 4l-3.200 16-5.600-4.300-3 3-.7-5.200L17 7.500 6.600 13z" fill="currentColor"/>',
   mail:'<rect x="2.500" y="5" width="19" height="14" rx="2.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3.500 7 8.500 6.500L20.500 7" fill="none" stroke="currentColor" stroke-width="2"/>',
+  tune:'<path d="M9 18V5l11-2.500V15.500" fill="none" stroke="currentColor" stroke-width="2.200"/><circle cx="6.500" cy="18" r="3" fill="currentColor"/><circle cx="17.500" cy="15.500" r="3" fill="currentColor"/>',
   news:'<path d="M4 9.500v5h3.500L16 19V5L7.500 9.500z" fill="currentColor"/><path d="M19 8.500q2.500 3.500 0 7M8 15l1.500 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'};
-function item(kind,head,text,side){const row=el('app item '+kind),main=el('main'),top=el(''),mark=el('mark',ICONS[kind]?null:'');
-  if(ICONS[kind])mark.innerHTML='<svg viewBox="0 0 24 24">'+ICONS[kind]+'</svg>';top.append(mark,el('head',head),el('side',side));main.append(top,el('',text));row.append(main);return row}
+function item(kind,head,text,side){const row=el('app item '+kind),main=el('main'),top=el(''),mark=el('mark',ICONS[kind.split(' ')[0]]?null:'');
+  const pic=ICONS[kind.split(' ')[0]];if(pic)mark.innerHTML='<svg viewBox="0 0 24 24">'+pic+'</svg>';top.append(mark,el('head',head),el('side',side));main.append(top,el('',text));row.append(main);return row}
 function eventRow(e){
   const utc=new Date(e.begin).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:e.allDay?'UTC':zone});
   const today=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:zone});
   const row=item('event',(utc===today?'Today':utc)+(e.place?' · '+e.place:''),e.title,e.allDay?'All day':time(e.begin));return row}
+/** Today and tomorrow one by one, the rest of the week in one card. A public holiday that has its own card, or stands in two calendars, comes once. */
+function agenda(){
+  const date=e=>e.allDay?new Date(e.begin).toISOString().slice(0,10):iso(e.begin),plain=s=>s.toLowerCase().replace(/[’']/g,''),near=[iso(Date.now()),iso(Date.now()+864e5)],card=plain(holidayRows().map(r=>r.textContent).join(' '));
+  // Dates whose holiday has a card already.
+  const carded=[0,1,2,3].map(n=>iso(noon(Date.now(),n))).filter(d=>holidays.some(h=>h.date===d));
+  const kept=events.filter(e=>{if(!e.allDay)return true;
+    const d=date(e),h=holidays.find(h=>h.date===d);if(!h)return true;
+    const official=plain(e.title).startsWith(plain(h.name)),local=(e.title.match(/\(([^)]+)\)/)||[,''])[1].split('/').map(s=>plain(s.trim())).filter(s=>s.length>3);
+    if(carded.includes(d))return !(official||/^🔴/u.test(e.title)||local.some(s=>card.includes(s)));
+    return !(official&&events.some(o=>o!==e&&o.allDay&&date(o)===d))});
+  const soon=kept.filter(e=>date(e)<=near[1]),later=kept.filter(e=>date(e)>near[1]);
+  return later.length>1?{soon,later}:{soon:kept,later:[]}}
+/** "🔴 ВЫХОДНОЙ · Новый год (Cap d'Any)": in a short line only the name. */
+const brief=t=>t.replace(/^\p{Extended_Pictographic}\uFE0F?\s*[^·]{1,20}·\s*/u,'').replace(/\s*\([^)]*\)\s*$/,'')||t;
+function laterRow(list){const row=item('event later','Coming up','',''),lines=row.querySelector('.main').lastChild;
+  list.slice(0,4).forEach(e=>{const d=new Date(e.begin).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',timeZone:e.allDay?'UTC':zone}),l=el('');l.append(el('',d),el('',(e.allDay?'':time(e.begin)+' ')+brief(e.title)));lines.append(l)});return row}
+/** Letters: safety first, then answers from people; advertising and machine notes stay out. One card a thread; of the letters about safety one a sender, and only the newest on top. */
+const SAFETY=/security alert|new sign-?in|passkey|two-factor|recovery code|data breach|unusual activity|suspicious|alerta de seguridad|brecha de seguridad/i,
+  PERSON=/^\W*(re|rv|отв)\s*:/iu,
+  PROMO=/expiring soon|free (month|trial)|try \w+ free|upgrade (now|to)|\d+ ?% (off|de descuento|dto)|black friday|cyber monday|rebajas|descuento|oferta|limited time|last chance|pinterest|webinar|is now available to test|скидк|распродаж/i;
+function letters(){const threads=new Set();
+  return mail.filter(m=>Date.now()-m.time<3*864e5&&!status(m)).filter(m=>{const safe=SAFETY.test(m.subject),answer=PERSON.test(m.subject);if(!safe&&!answer&&PROMO.test(m.subject))return false;
+      const k=m.from+'|'+(safe?'':m.subject).replace(/^\W*((re|rv|fwd?|отв)\s*:\W*)+/iu,'').toLowerCase();if(threads.has(k))return false;threads.add(k);return true})
+    .map(m=>({...m,rank:Date.now()-m.time<864e5?SAFETY.test(m.subject)?2:PERSON.test(m.subject)?1:0:0})).sort((a,b)=>b.rank-a.rank||b.time-a.time).map((m,i)=>i&&m.rank===2?{...m,rank:0}:m).slice(0,5)}
+const mailRow=m=>item('mail'+(m.rank===2?' safety':''),m.from,m.subject,when(m.time));
+/** Spotify: what is playing; a touch stops it or goes on. */
+let tune={on:'off'};
+function tuneRow(){const row=item('tune','Spotify',tune.title?tune.title+(tune.artist?' · '+tune.artist:''):'Play music',tune.on==='playing'?tune.here===false?'on another device':'playing':tune.on==='paused'?'paused':'');return row}
+function listen(){if(!window.music||!music.now)return;let t;try{t=JSON.parse(music.now())}catch(e){return}if(JSON.stringify(t)!==JSON.stringify(tune)){tune=t;build()}}
+function playPause(){try{music.toggle()}catch(e){console.warn('music',e)}[400,1500,4000].forEach(ms=>setTimeout(listen,ms))}
 /** Only apps with something going on. */
 function appRows(){
   const loud=a=>a.versions&&a.versions.some(v=>['wait','bad','calm'].includes((STATES[v.state]||[])[1])||v.state.startsWith('PENDING'))||fromMail(a).length||a.released&&Date.now()-Date.parse(a.released)<864e5;
@@ -385,11 +427,11 @@ const rowKey=r=>r.className.replace(' busy','')+'|'+((r.querySelector('.main')||
 /** Two copies of the list roll up without a stop. A changed list keeps the row at the top of the screen in its place. */
 function build(top){
   if(!apps.length||!fed||held&&!top)return;
-  const fresh=mail.filter(m=>Date.now()-m.time<3*864e5&&!status(m)).slice(0,6);
-  const key=JSON.stringify([holidays.length,chats,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(todayLine()),apps,news,fresh,events,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
+  const fresh=letters(),coming=agenda();
+  const key=JSON.stringify([holidays.length,tune.title,tune.artist,tune.on,chats,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(todayLine()),apps,news,fresh,coming,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
   const t=$('track'),edge=$('feed').getBoundingClientRect().top,seen=top?[]:[...t.children].map(r=>({k:rowKey(r),y:r.getBoundingClientRect()})).filter(r=>r.y.bottom>edge).map(r=>({k:r.k,y:r.y.top-edge}));
-  const rows=()=>[...chats.map(chatRow),...holidayRows(),...events.map(eventRow),...macRows(),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
-    ...fresh.map(m=>item('mail',m.from,m.subject,when(m.time))),wordRow(),...news.map(n=>item('news',n.source,n.title,when(n.time))),...appRows()];
+  const rows=()=>[...chats.map(chatRow),...(tune.on==='playing'?[tuneRow()]:[]),...fresh.filter(m=>m.rank).map(mailRow),...holidayRows(),...coming.soon.map(eventRow),...(coming.later.length?[laterRow(coming.later)]:[]),...macRows(),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
+    ...(tune.on==='playing'?[]:[tuneRow()]),...fresh.filter(m=>!m.rank).map(mailRow),wordRow(),...news.map(n=>item('news',n.source,n.title,when(n.time))),...appRows()];
   t.className='';t.replaceChildren(...rows());
   const h=t.scrollHeight,n=t.children.length;if(h<=$('feed').clientHeight)return;
   t.append(...rows());t.style.animationDuration=h/SPEED+'s';void t.offsetHeight;t.className='roll';
@@ -408,12 +450,12 @@ function shift(px){
 function letGo(){clearTimeout(resume);resume=setTimeout(()=>{held=false;$('track').classList.remove('hold')},5000)}
 $('feed').addEventListener('pointerdown',e=>{
   cancelAnimationFrame(glide);clearTimeout(resume);held=true;$('track').classList.add('hold');
-  grip={y:e.clientY,at:e.timeStamp,v:0};press={y:e.clientY,diary:!!e.target.closest('.diary')};$('feed').setPointerCapture(e.pointerId)});
+  grip={y:e.clientY,at:e.timeStamp,v:0};press={y:e.clientY,diary:!!e.target.closest('.diary'),tune:!!e.target.closest('.tune')};$('feed').setPointerCapture(e.pointerId)});
 $('feed').addEventListener('pointermove',e=>{
   if(!grip)return;const d=grip.y-e.clientY,ms=Math.max(1,e.timeStamp-grip.at);if(!d)return;
   shift(d);grip={y:e.clientY,at:e.timeStamp,v:.6*d/ms+.4*grip.v}});
 const lift=e=>{
-  if(press&&press.diary&&e.type==='pointerup'&&Math.abs(e.clientY-press.y)<12)week();press=null;
+  if(press&&e.type==='pointerup'&&Math.abs(e.clientY-press.y)<12){if(press.diary)week();else if(press.tune)playPause()}press=null;
   if(!grip)return;let v=e.timeStamp-grip.at>80?0:grip.v,last=performance.now();grip=null;letGo();
   const step=now=>{const ms=now-last;last=now;shift(v*ms);v*=Math.exp(-ms/350);if(Math.abs(v)>.02)glide=requestAnimationFrame(step);letGo()};
   if(Math.abs(v)>.02)glide=requestAnimationFrame(step)};
@@ -554,5 +596,5 @@ setInterval(()=>{if(!frames.length||cards[at]!=='rain')return;
   frames.forEach((f,i)=>f.node.classList.toggle('on',i===frame));$('when').textContent='Rain · '+time(frames[frame].time*1000);$('bar').style.width=(frame+1)/frames.length*100+'%'},500);
 setInterval(()=>go(at+1),25000);setInterval(()=>{if(wx){sky();look();curve()}foot()},60000);
 function setOffline(){offline=true;if(!updated)$('track').textContent='No data yet';foot()}
-clock();setInterval(()=>{clock();hourly();evenings()},1000);$('pause').onclick=()=>$('pause').className='';
+clock();setInterval(()=>{clock();hourly();evenings();sunday()},1000);setInterval(listen,5000);$('pause').onclick=()=>$('pause').className='';
 </script><script src="pause.js"></script><script src="stock.js"></script><script src="gallery.js"></script></body></html>
