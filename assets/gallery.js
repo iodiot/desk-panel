@@ -1,4 +1,4 @@
-/** The statistics, four pages: the week, the room, the half-hours, the ridges. A swipe or a touch turns them; the cross closes, or the ring around it once it is full. */
+/** The statistics, three pages: today and the days before, the room, the half-hours. A swipe or a touch turns them; the cross closes, or the ring around it once it is full. */
 let heat={},page=0,shut,turner;
 function setHeat(json){heat=JSON.parse(json);if($('week').className&&page)drawPage()}
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mixed=(a,b,t)=>{const p=rgb(a),q=rgb(b);return`rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`};
@@ -14,9 +14,9 @@ const hoursBelow=(x0,step)=>[6,10,14,18,22].map((h,i)=>`<text x="${x0+i*step}" y
 /** Across is the room, from left to right as in a mirror; time is the line below. The map goes through the parts of the day one by one. */
 const CELLS=768,SPANS=['6–10','10–14','14–18','18–22'];let part=-1,film;
 function roomNow(){
-  let title='The room today',days=[iso(Date.now())];const of=d=>(heat[d]||{}).parts||[];
+  let title='Where you moved today',days=[iso(Date.now())];const of=d=>(heat[d]||{}).parts||[];
   // A day that has barely begun says little: then the whole week.
-  if(sum(of(days[0]))<600){const all=Object.keys(heat).sort().slice(-7).filter(d=>of(d).length);if(all.length>1){days=all;title='The room this week'}}
+  if(sum(of(days[0]))<600){const all=Object.keys(heat).sort().slice(-7).filter(d=>of(d).length);if(all.length>1){days=all;title='Where you moved this week'}}
   const parts=[0,1,2,3].map(k=>[...Array(CELLS)].map((_,i)=>sum(days.map(d=>of(d)[k*CELLS+i]||0))));return{title,parts,whole:parts[0].map((_,i)=>sum(parts.map(p=>p[i])))}}
 function drawRoom(){
   const {title,parts,whole}=roomNow(),cells=part<0?whole:parts[part],top=Math.max(1,level(cells)*1.25),total=sum(cells);let o='',cx=0;
@@ -32,21 +32,17 @@ function play(){clearInterval(film);part=-1;if(page!==1)return;
 function drawHalves(){
   const days=lastDays(0),rows=days.map(t=>series(t,32)),top=level(rows.flat()),by=[...Array(32)].map((_,i)=>sum(rows.map(r=>r[i]))),best=by.indexOf(Math.max(...by)),liveliest=rows.map(sum),n=liveliest.indexOf(Math.max(...liveliest)),some=sum(by)>0;let o='';
   days.forEach((t,d)=>{const y=108+d*38;o+=dayName(t,d).replace('Y',y+9);rows[d].forEach((v,i)=>{const w=Math.min(1,Math.sqrt(v/top));o+=`<circle cx="${132+i*23.400}" cy="${y}" r="${v?(2+w*9.500).toFixed(1):1.600}" fill="${v?glow(w*.95):'#4d463c'}"/>`})});
-  picture(some?'Liveliest at '+clockOf(best,32):'When you move',some?weekday(days[n],'long')+' most of all':'',o+hoursBelow(120.300,187.200))}
-function drawRidges(){
-  const days=lastDays(0),raw=days.map(t=>series(t,96)),rows=raw.map(r=>r.map((_,i)=>(r[i-1]||0)*.25+r[i]*.5+(r[i+1]||0)*.25)),top=level(rows.flat()),all=sum(raw.flat());let o='';
-  days.forEach((t,d)=>{const y=152+d*35,p=rows[d].map((v,i)=>[132+i*7.810,y-Math.min(1.150,Math.sqrt(v/top))*58]);let l='M'+p[0].map(v=>v.toFixed(1));
-    for(let i=1;i<p.length;i++)l+=`Q${p[i-1].map(v=>v.toFixed(1))} ${((p[i-1][0]+p[i][0])/2).toFixed(1)} ${((p[i-1][1]+p[i][1])/2).toFixed(1)}`;
-    o+=`<path d="${l}V${y+5}H132z" fill="#000"/><path d="${l}" fill="none" stroke="${d===6?'#e3a857':'#b98a4c'}" stroke-width="${d===6?6:4}" stroke-linejoin="round" stroke-linecap="round"/>`+dayName(t,d).replace('Y',y+7)});
-  picture('Seven days',all?'every day a skyline':'',o+hoursBelow(132,186))}
-const PAGES=[drawWeek,drawRoom,drawHalves,drawRidges];
+  picture(some?'Most movement at '+clockOf(best,32):'When you move',some?'most on '+weekday(days[n],'long'):'',o+hoursBelow(120.300,187.200))}
+const PAGES=[drawWeek,drawRoom,drawHalves];
 let sheet,fresh;
 function put(...nodes){fresh=el('sheet');fresh.append(...nodes)}
 const SOFT='cubic-bezier(.22,.8,.3,1)',trim=e=>{if(!e.querySelector('.close')){const x=document.createElement('button');x.className='close';x.setAttribute('aria-label','Close');x.innerHTML='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" class="rim"/><circle cx="32" cy="32" r="28" class="ring" pathLength="100"/><path d="M23 23l18 18M41 23L23 41"/></svg>';e.append(el('pages'),x)}
   e.querySelector('.pages').replaceChildren(...PAGES.map((_,i)=>el(i===page?'on':'')))};
+/** The title gives way until both its halves stand in one line. */
+function oneLine(t){const wide=()=>sum([...t.children].map(e=>e.getBoundingClientRect().width))+24>t.clientWidth-parseFloat(getComputedStyle(t).paddingRight);for(let s=42;wide()&&s>26;s-=2)t.style.fontSize=s-2+'px'}
 /** by: 1 the next page comes from the right, -1 from the left, 0 the new picture grows out of the old one, nothing: at once. */
 function drawPage(by){
-  const w=$('week'),old=sheet;PAGES[page]();sheet=fresh;w.prepend(sheet);trim(w);
+  const w=$('week'),old=sheet;PAGES[page]();sheet=fresh;w.prepend(sheet);trim(w);oneLine(sheet.querySelector('.title'));
   w.querySelectorAll('.sheet').forEach(s=>{if(s!==sheet&&(s!==old||by===undefined))s.remove()});if(!old||by===undefined)return;
   const from=drag;drag=0;
   old.animate([{transform:`translateX(${from}px)`,opacity:1},{transform:`translateX(${from-by*300}px)`,opacity:0}],{duration:by?420:700,easing:SOFT,fill:'forwards'}).onfinish=()=>old.remove();

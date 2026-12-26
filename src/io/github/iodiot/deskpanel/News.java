@@ -7,11 +7,11 @@ import java.util.*;
 import java.util.regex.*;
 import org.json.*;
 
-/** The newest posts of public Telegram channels: files/channels.txt lists them, one name a line. Their web pages need no account. */
+/** The newest posts of public Telegram channels: files/channels.txt lists them, one name a line, with ":4" after it for four posts instead of two. Their web pages need no account. */
 final class News {
     private static final int POSTS = 2;
     /** Giveaways and paid posts. */
-    private static final Pattern AD = Pattern.compile("розіграш|розыгрыш|#реклама|#ad\\b|на правах реклам|промокод", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern AD = Pattern.compile("розіграш|розыгрыш|#реклама|#ad\\b|на правах реклам|промокод|генеральн\\w+ партн", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     /** Air raid notes: useful in an app with a siren, stale here. A longer story that mentions one stays. */
     private static final Pattern RAID = Pattern.compile("тривог|тревог|відбій|отбой|гучно|громко|вибух|взрыв|радар загроз|в укриття|в укрытие|шахед|балістик|баллистик|\\bкаб", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
@@ -27,7 +27,9 @@ final class News {
         String[] names;
         try { names = new String(Files.readAllBytes(new File(dir, "channels.txt").toPath()), StandardCharsets.UTF_8).trim().split("\\s+"); }
         catch (Exception e) { return new JSONArray(); }
-        for (String name : names) {
+        for (String line : names) {
+            String name = line.replaceAll(":\\d+$", "");
+            int most = name.equals(line) ? POSTS : Math.min(10, Integer.parseInt(line.substring(name.length() + 1)));
             if (!name.matches("\\w{4,}")) continue;
             try {
                 String page = Store.get("https://t.me/s/" + name, null);
@@ -47,7 +49,7 @@ final class News {
                     if (body.isEmpty() || System.currentTimeMillis() - at > 36 * 3_600_000L) continue;
                     posts.add(new JSONObject().put("source", source).put("channel", true).put("title", body.length() > 220 ? body.substring(0, 220) + "…" : body).put("time", at));
                 }
-                out.addAll(posts.subList(Math.max(0, posts.size() - POSTS), posts.size()));
+                out.addAll(posts.subList(Math.max(0, posts.size() - most), posts.size()));
             } catch (Exception e) { android.util.Log.w("DeskPanel", "channel " + name, e); }
         }
         out.sort((x, y) -> Long.compare(y.optLong("time"), x.optLong("time")));

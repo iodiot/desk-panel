@@ -108,19 +108,19 @@ body.night #night{display:flex}
 #week .close{position:absolute;right:12px;top:8px;width:66px;height:66px;border:0;padding:0;border-radius:50%;background:#24201c}#week .close svg{width:100%;height:100%;display:block;fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round}#week .close .rim{stroke:#4d463c}#week .close .ring{stroke:#e3a857;stroke-dasharray:100 100;stroke-dashoffset:100;transform:rotate(-90deg);transform-origin:center}
 #week .pages{position:absolute;right:20px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px}#week .pages div{width:9px;height:9px;border-radius:50%;background:#5a5246}#week .pages .on{background:var(--ink)}
 #week .sheet:has(.picture){justify-content:flex-start;padding-top:20px}
-#week .title{padding-right:44px;display:flex;align-items:baseline;justify-content:space-between;font:42px/1 serif}#week .title div:last-child{font-size:28px;color:var(--soft)}
+#week .title{padding-right:44px;display:flex;align-items:baseline;justify-content:space-between;white-space:nowrap;font:42px/1 serif}#week .title div:last-child{font-size:28px;color:var(--soft)}
 #week .verdict:empty{display:none}#week .verdict{font-size:25px;line-height:1.1;color:var(--soft);margin:7px 0 6px}
 .key:before{content:'';display:inline-block;width:.5em;height:.5em;border-radius:50%;margin-right:.32em;vertical-align:.06em;background:#6f97c9}.key.work:before{background:#e3a857}
-#week .rows{position:relative}#week .day{position:relative;display:flex;align-items:center;gap:16px;height:36px;font:25px serif;color:var(--soft)}#week .day>div:first-child{width:62px;flex:none}#week .day>div:last-child{width:100px;flex:none;box-sizing:border-box;padding-left:6px;display:grid;grid-template-columns:34px 24px 1fr;font-size:28px;color:var(--ink);white-space:nowrap}#week .amount div:first-child{text-align:right}#week .amount div:nth-child(2){text-align:center}
+#week .rows{position:relative}#week .day{position:relative;display:flex;align-items:center;gap:16px;height:36px;font:25px serif;color:var(--soft)}#week .day>div:first-child{width:62px;flex:none}#week .day>div:last-child{width:124px;flex:none;box-sizing:border-box;padding-left:2px;display:grid;grid-template-columns:68px 1fr;gap:3px;align-items:baseline;font-size:28px;color:var(--ink);white-space:nowrap}#week .amount div:first-child{text-align:right}#week .amount div:last-child{font-size:22px}
 #week .today{color:var(--ink);font-weight:700;height:42px}#week .today .strip{--thick:22px}
-#week .grid{position:absolute;top:2px;bottom:-5px;left:78px;right:116px}#week .grid i{position:absolute;top:0;bottom:0;margin-left:-2px;border-left:4px dotted #6b6153}
+#week .grid{position:absolute;top:2px;bottom:-5px;left:78px;right:140px}#week .grid i{position:absolute;top:0;bottom:0;margin-left:-2px;border-left:4px dotted #6b6153}
 /* The same hand as the weather line: thin where nobody was, thick where somebody was, a dot for now. */
 .strip{--thick:17px;flex:1;position:relative;height:30px}
 .strip:before{content:'';position:absolute;left:0;right:0;top:50%;margin-top:-2px;border-top:4px dotted #3d372f}
 .strip i{position:absolute;top:50%;height:var(--thick);transform:translateY(-50%);border-radius:99px;background:#6f97c9;box-shadow:0 0 0 4px var(--under,#000)}.strip .mac{background:#e3a857}
 .strip .seen{height:5px;background:#6b6153}
 .strip b{position:absolute;top:50%;width:14px;height:14px;margin:-15px 0 0 -15px;box-sizing:content-box;border:8px solid #f2e6d3;border-radius:50%;background:#d0694a;box-shadow:0 0 0 4px var(--under,#000)}
-.hours{position:relative;height:25px;font-size:21px;line-height:25px;color:var(--soft)}.hours div{position:absolute;transform:translateX(-50%)}.hours div:first-child{transform:none}.hours div:last-child:not(:first-child){transform:translateX(-100%)}#week .hours{margin:6px 116px 0 78px;font:28px/28px serif;height:28px;color:var(--ink)}#week .hours div{transform:translateX(-50%)!important}
+.hours{position:relative;height:25px;font-size:21px;line-height:25px;color:var(--soft)}.hours div{position:absolute;transform:translateX(-50%)}.hours div:first-child{transform:none}.hours div:last-child:not(:first-child){transform:translateX(-100%)}#week .hours{margin:6px 140px 0 78px;font:28px/28px serif;height:28px;color:var(--ink)}#week .hours div{transform:translateX(-50%)!important}
 .diary{background:#1d1b18;display:block}.diary .top{display:flex;justify-content:space-between;font-size:25px!important;color:var(--ink)!important}.diary .level{margin:2px 0 12px}.diary .strip{--thick:28px;--under:#1d1b18;height:44px}.diary .strip b{width:16px;height:16px;border-width:10px;margin:-18px 0 0 -18px}.diary .hours{font-size:27px;height:32px;line-height:32px;margin-top:9px}
 </style></head><body><svg width="0" height="0" style="position:absolute"><filter id="duo" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation=".7"/><feColorMatrix values="-2 0 2 0 .5 -2 0 2 0 .5 -2 0 2 0 .5 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.227 0.227 0.227 0.227 0.227 0.227 0.227 0.227 0.059 0.059 0.059"/><feFuncG type="table" tableValues="0.196 0.196 0.196 0.196 0.196 0.196 0.196 0.196 0.125 0.125 0.125"/><feFuncB type="table" tableValues="0.161 0.161 0.161 0.161 0.161 0.161 0.161 0.161 0.169 0.169 0.169"/></feComponentTransfer></filter></svg><div id="panel">
 <div id="left"><div id="top"><div id="clock"></div><div id="sky"></div><div id="date"></div></div><div id="look"></div>
@@ -230,28 +230,28 @@ function strip(line,now,end){const s=el('strip'),all=end/STEP,at=x=>x/all*100+'%
   if(now){const t=time(deskNow()),m=+t.slice(0,2)*60+ +t.slice(3);if(m<=end){const b=document.createElement('b');b.style.left=m/end*100+'%';s.append(b)}}return s}
 const marks=(end,step)=>{const l=[];for(let m=0;m<=end;m+=step)l.push(m);return l},hourMarks=(end,step)=>{const h=el('hours');marks(end,step).forEach(m=>{const d=el('',(m/60+6)%24);d.style.left=m/end*100+'%';h.append(d)});return h};
 const macTime=line=>blocks(line).filter(r=>r.k==='mac').reduce((n,r)=>n+r.n*STEP,0),allTime=line=>blocks(line).reduce((n,r)=>n+r.n*STEP,0);
-/** The nearest hour and which side of it: 9− is a little less than nine, 8+ a little more than eight. */
-const about=n=>{if(n<45)return Math.round(n/5)*5+' min';const h=Math.round(n/60),d=n-h*60;return h+(d>=10?'+':d<=-10?'−':'')+' h'};
+/** To the half hour: 7 h, 11½ h. */
+const about=n=>{if(n<45)return Math.round(n/5)*5+' min';const h=Math.round(n/30)/2;return(Math.floor(h)||'')+(h%1?'½':'')+' h'};
 function fillDiary(row){const line=todayLine(),end=END,top=el('small top'),mac=macTime(line);top.append(el('','Here today'),el(mac?'key work':'',mac?about(mac)+' on the Mac':''));row.replaceChildren(top,el('level',spell(present(line))),strip(line,true,end),hourMarks(end,480))}
 function diaryRow(){const row=el('app diary');fillDiary(row);return row}
 /** A touch on the card opens the last seven days; another one, or a minute, closes them. */
 // Counted from noon, so the days when the clocks change neither repeat nor vanish.
 const noon=(t,n=0)=>Date.parse(iso(t)+'T12:00Z')+n*864e5,lastDays=from=>[6,5,4,3,2,1,0].map(n=>noon(deskNow(),-n-from)),weekday=(t,w='short')=>new Date(t).toLocaleDateString('en-GB',{weekday:w,timeZone:zone});
-/** What to take away from the week: against the one before if there is one, else its shape. */
+/** The last seven days in a line: hours a day, against the seven before if there are any, and the evenings. */
 function verdict(){
-  const days=lastDays(0).filter(t=>/[01M]/.test(lineOf(t))),before=lastDays(7).filter(t=>/[01M]/.test(lineOf(t))),sum=l=>l.reduce((n,t)=>n+macTime(lineOf(t)),0),mean=l=>sum(l)/l.length;
-  if(days.length<2)return '';
-  const out=[about(mean(days))+' a day'];
-  if(before.length>=4){const d=Math.round((mean(days)-mean(before))/5)*5;out.push(Math.abs(d)<20?'the same as last week':spell(Math.abs(d)<60?Math.abs(d):Math.round(Math.abs(d)/30)*30)+(d>0?' more':' less')+' than last week')}
-  else{const top=days.reduce((a,b)=>macTime(lineOf(b))>macTime(lineOf(a))?b:a);out.push('longest on '+weekday(top,'long'))}
+  const known=l=>l.filter(t=>/[01M]/.test(lineOf(t))),days=known(lastDays(0)),before=known(lastDays(7)),mean=l=>l.reduce((n,t)=>n+macTime(lineOf(t)),0)/l.length;
+  if(days.length<2||mean(days)<3)return '';
+  const out=[about(mean(days))+' a day on the Mac'];
+  if(before.length>=4){const d=Math.round((mean(days)-mean(before))/15)*15;out.push(Math.abs(d)<20?'as the week before':spell(Math.abs(d))+(d>0?' more':' less')+' than before')}
   // On the Mac after eight in the evening.
-  const late=days.filter(t=>blocks(lineOf(t)).some(r=>r.k==='mac'&&(r.i+r.n)*STEP>850));if(late.length)out.push('late: '+late.map(t=>weekday(t)).join(', '));
-  return out.join(' · ')}
-/** Number, sign and unit in three straight columns, whatever the length. */
-function amount(n){const [,num,sign,unit]=n===null?[0,'–','','']:n===0?[0,'0','','h']:about(n).match(/^(\d+)([+−]?) (h|m)/),e=el('amount');e.append(el('',num),el('',sign),el('',unit));return e}
+  const late=days.filter(t=>blocks(lineOf(t)).some(r=>r.k==='mac'&&(r.i+r.n)*STEP>850));if(late.length&&out.length<2)out.push('after 20:00 on '+(late.length>3?late.length+' days':late.map(t=>weekday(t)).join(', ')));
+  return 'Last 7 days: '+out.join(' · ')}
+/** Number and unit in two straight columns, whatever the length. */
+function amount(n){const [num,unit]=n===null?['–','']:n===0?['0','h']:about(n).split(' '),e=el('amount');e.append(el('',num),el('',unit));return e}
+/** Today in the title, the days before it below. */
 function drawWeek(){
-  const days=lastDays(0),work=days.reduce((n,t)=>n+macTime(lineOf(t)),0),all=days.reduce((n,t)=>n+allTime(lineOf(t)),0),title=el('title'),rows=el('rows'),grid=el('grid'),end=END;
-  title.append(el('key work',about(work)+' on the Mac'),el('key',about(all-work)+' nearby'));
+  const days=lastDays(0),today=lineOf(days[6]),work=macTime(today),rest=allTime(today)-work,title=el('title'),rows=el('rows'),grid=el('grid'),end=END;
+  title.append(el('key work',work?about(work)+' on the Mac today':'Not on the Mac yet today'),el(rest?'key':'',rest?about(rest)+' in the room':''));
   days.forEach((t,n)=>{const line=lineOf(t),d=el('day'+(n===6?' today':''));d.append(el('',weekday(t)),strip(line,n===6,end),amount(/[01M]/.test(line)?allTime(line):null));rows.append(d)});
   marks(end,240).forEach(m=>{const i=document.createElement('i');i.style.left=m/end*100+'%';grid.append(i)});rows.prepend(grid);
   put(title,el('verdict',verdict()),rows,hourMarks(end,240))}
