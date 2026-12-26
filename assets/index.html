@@ -46,6 +46,7 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 .app .small{font-size:21px}
 .tune .mark{color:#5fcf86}.review .mark,.review .side{color:#f0c85a}.court .mark{color:#c5e05a}.break .mark{color:#f08a6c}.ticket .mark{color:#e08cd7}.order .mark{color:#d7aa78}.past .mark{color:#96a5f0}.safety .mark{color:#f08a6c}
 .lines .main>div:nth-child(2){display:block!important;-webkit-line-clamp:none}.lines .main>div:nth-child(2)>div{display:flex;gap:14px;font-size:29px;line-height:1.3}.order .main>div:nth-child(2)>div>div:first-child{width:auto!important;max-width:55%;overflow:hidden;text-overflow:ellipsis;color:var(--ink)!important}.order .main>div:nth-child(2)>div>div:last-child{color:var(--soft)}.past .main>div:nth-child(2){font-size:29px!important;-webkit-line-clamp:6!important}.lines .main>div:nth-child(2)>div>div:first-child{flex:none;width:112px;white-space:nowrap;color:var(--soft)}.lines .main>div:nth-child(2)>div>div:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.watch .mark,.watch .side{color:#f2868a}.watch .main>div:nth-child(2){display:flex!important;gap:18px;align-items:center;margin-top:8px}.watch img{flex:none;width:112px;height:160px;object-fit:cover;border-radius:12px;background:#0006}.watch .main>div:nth-child(2)>div{min-width:0;overflow-wrap:anywhere}.watch .main .small{font-size:25px;line-height:1.2;margin-top:6px;white-space:normal}.watch .main .plot{margin-top:12px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 .word .main .small{font-size:26px;line-height:1.2;margin-top:6px}
 .holiday .mark{color:var(--bad)}.chat .mark{color:var(--rain)}.word .mark{color:#e59ac6}.mac .mark{color:#b3a0e6}.mac.waits{box-shadow:inset 0 0 0 3px var(--wait);background:#2b2140}.mac.waits .mark{color:var(--wait)}.mac.waits .main>div:first-child{color:var(--wait);font-weight:600}
 .icon svg{width:62%;height:62%}
@@ -58,7 +59,7 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 #track{display:flow-root}
 .app .icon{background:#0006}
 .power{background:#1d1b18;gap:26px;align-items:flex-start}.cell{flex:1;min-width:0}.cell .small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em}.level{font:56px/1.15 serif;white-space:nowrap}.power:has(.cell:nth-child(4)) .level{font-size:42px}.power:has(.cell:nth-child(4)){gap:16px}.charge{height:14px;border-radius:4px;background:#0007;margin:5px 0 7px;overflow:hidden}.charge div{height:100%;border-radius:4px;background:var(--good)}.low .charge div{background:var(--bad)}.low .level{color:var(--bad)}
-.chat{background:#10263a}.holiday{background:#33160f}.event{background:#16291a}.mac{background:#201a33}.mail{background:#2e210d}.word{background:#33142a}.news{background:#0d2a2a}.tune{background:#0f2b1a}.review{background:#33280a}.court{background:#1f2c0c}.break{background:#33160f}.ticket{background:#321430}.order{background:#2a1f14}.past{background:#1b1f38}.safety{background:#3a1510}
+.chat{background:#10263a}.holiday{background:#33160f}.event{background:#16291a}.mac{background:#201a33}.mail{background:#2e210d}.word{background:#33142a}.news{background:#0d2a2a}.tune{background:#0f2b1a}.review{background:#33280a}.court{background:#1f2c0c}.break{background:#33160f}.ticket{background:#321430}.order{background:#2a1f14}.past{background:#1b1f38}.watch{background:#351417}.safety{background:#3a1510}
 .icon{width:62px;height:62px;border-radius:17px;background:var(--line);display:grid;place-items:center;font:34px serif;color:var(--soft);overflow:hidden;flex:none}
 .icon img{width:100%;height:100%;opacity:.85}
 .main{flex:1;min-width:0}.small{font-size:13px;color:var(--soft)}
@@ -101,7 +102,7 @@ body.night #night{display:flex}
 /* A hairline of light around each card, brightest at the top left, in the card's own colour. */
 .app{position:relative;--edge:200,184,160;background-image:linear-gradient(165deg,rgba(var(--edge),.09),transparent 55%)}
 .app:before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:linear-gradient(150deg,rgba(var(--edge),.85),rgba(var(--edge),.28) 38%,rgba(var(--edge),.14) 70%,rgba(var(--edge),.38));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-.chat{--edge:120,185,235}.holiday{--edge:235,130,105}.event{--edge:150,205,145}.mac{--edge:170,150,235}.mail{--edge:230,175,95}.word{--edge:230,150,200}.news{--edge:115,200,188}.tune{--edge:110,205,140}.review{--edge:240,200,90}.court{--edge:190,220,90}.break{--edge:235,130,105}.ticket{--edge:225,140,215}.order{--edge:215,170,120}.past{--edge:150,165,240}.safety{--edge:235,130,105}
+.chat{--edge:120,185,235}.holiday{--edge:235,130,105}.event{--edge:150,205,145}.mac{--edge:170,150,235}.mail{--edge:230,175,95}.word{--edge:230,150,200}.news{--edge:115,200,188}.tune{--edge:110,205,140}.review{--edge:240,200,90}.court{--edge:190,220,90}.break{--edge:235,130,105}.ticket{--edge:225,140,215}.order{--edge:215,170,120}.past{--edge:150,165,240}.watch{--edge:240,120,125}.safety{--edge:235,130,105}
 .mac.waits:before{display:none}
 #week{position:fixed;inset:0;z-index:4;background:#000;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility .4s}#week.on{opacity:1;visibility:visible;pointer-events:auto}
 #week .sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:12px 44px;will-change:transform,opacity}#week>*:not(.sheet){z-index:2}
@@ -157,7 +158,7 @@ function clock(){
 }
 function render(json,fresh){
   const d=JSON.parse(json);updated=d.updated;note=d.note;offline=false;
-  watchApps(apps,d.apps||[]);apps=d.apps||[];news=d.news||[];watchReviews(d.reviews||[]);past=d.past||null;holidays=d.holidays||[];
+  watchApps(apps,d.apps||[]);apps=d.apps||[];news=d.news||[];watchReviews(d.reviews||[]);past=d.past||null;picks=d.watch||[];holidays=d.holidays||[];
   place=d.place;wx=d.weather||null;if(place)zone=place.zone;
   if(wx){sky();look();curve()}
   if(d.radar&&place)radar(d.radar);
@@ -384,6 +385,7 @@ const ICONS={event:'<rect x="3" y="5" width="18" height="16" rx="3" fill="none" 
   break:'<circle cx="12" cy="4.500" r="2.500" fill="currentColor"/><path d="M4 5l8 5 8-5M12 10v5l-4 7M12 15l4 7" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>',
   ticket:'<path d="M3 7h18v3.500a1.800 1.800 0 0 0 0 3.500V17.500H3V14a1.800 1.800 0 0 0 0-3.500z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14.500 7v10.500" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/>',
   order:'<path d="M12 2.500 21 7v10l-9 4.500L3 17V7zM3 7l9 4.500L21 7M12 11.500v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  watch:'<rect x="2.500" y="4" width="19" height="13" rx="2.500" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M8 21h8" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path d="m10 7.500 5 3-5 3z" fill="currentColor"/>',
   past:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M12 7v5.500l3.500 2" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
   tune:'<path d="M9 18V5l11-2.500V15.500" fill="none" stroke="currentColor" stroke-width="2.200"/><circle cx="6.500" cy="18" r="3" fill="currentColor"/><circle cx="17.500" cy="15.500" r="3" fill="currentColor"/>',
   news:'<path d="M4 9.500v5h3.500L16 19V5L7.500 9.500z" fill="currentColor"/><path d="M19 8.500q2.500 3.500 0 7M8 15l1.500 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'};
@@ -421,7 +423,7 @@ const mailRow=m=>item('mail'+(m.rank===2?' safety':''),m.from,m.subject,when(m.t
 /** Spotify: what is playing; a touch stops it or goes on. */
 let tune={on:'off'};
 /** Reviews of the last month; a new one fills the screen once. */
-let reviews=[],past=null,read=null;
+let reviews=[],past=null,picks=[],read=null;
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 function watchReviews(list){const id=r=>r.app+r.date+r.title;
   if(read)list.filter(r=>!read.has(id(r))&&Date.now()-Date.parse(r.date)<3*864e5).forEach(r=>announce({id:'review:'+id(r),who:r.app+' · '+stars(r.stars),what:r.title+(r.text?'. '+r.text:''),glow:r.stars>3?GLOW.good:r.stars>2?GLOW.wait:GLOW.bad}));
@@ -462,6 +464,11 @@ function ticketRow({m,at}){const near=at&&[iso(Date.now()),iso(noon(Date.now(),1
 function orders(){const by=new Map();mail.filter(stage).sort((a,b)=>b.time-a.time).forEach(m=>{if(!by.has(m.from))by.set(m.from,m)});
   return [...by.values()].filter(m=>Date.now()-m.time<(stage(m)==='Delivered'?1:10)*864e5).slice(0,4).map(m=>[m.from,stage(m).toLowerCase()])}
 function pastRow(){return item('past','This day in '+past.year,past.text,'')}
+/** What to watch: the poster, the title and its kind side by side, a line about the story below. */
+function watchRow(p){const row=item('watch',p.service?p.service+' film':p.kind,'',p.rating?'★ '+p.rating.toFixed(1):''),main=row.querySelector('.main'),top=main.lastChild,words=el('');
+  words.append(el('',p.title),el('small',p.about));
+  if(p.image){const img=new Image();img.onerror=()=>img.remove();img.src=p.image;top.append(img)}
+  top.append(words);if(p.plot)main.append(el('small plot',p.plot));return row}
 /** One day a Spanish word, the next a day in the past. */
 const daily=()=>past&&past.date===iso(Date.now())&&Math.floor(Date.parse(past.date)/864e5)%2?pastRow():wordRow();
 function tuneRow(){const row=item('tune','Spotify',tune.title?tune.title+(tune.artist?' · '+tune.artist:''):'Play music',tune.on==='playing'?tune.here===false?'on another device':'playing':tune.on==='paused'?'paused':'');return row}
@@ -476,10 +483,10 @@ const rowKey=r=>r.className.replace(' busy','')+'|'+((r.querySelector('.main')||
 function build(top){
   if(!apps.length||!fed||held&&!top)return;
   const talks=chats.filter(c=>current(c.time)),posts=news.filter(n=>current(n.time)),fresh=letters(),coming=agenda(),game=court(),seats=tickets(),parcels=orders(),long=sitting();stretch=long>=120?Math.floor(long/30)/2:0;
-  const key=JSON.stringify([holidays.length,tune.title,tune.artist,tune.on,stretch,game,seats,parcels,reviews,past,talks,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(todayLine()),apps,posts,fresh,coming,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
+  const key=JSON.stringify([holidays.length,tune.title,tune.artist,tune.on,stretch,game,seats,parcels,reviews,past,picks,talks,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(todayLine()),apps,posts,fresh,coming,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
   const t=$('track'),edge=$('feed').getBoundingClientRect().top,seen=top?[]:[...t.children].map(r=>({k:rowKey(r),y:r.getBoundingClientRect()})).filter(r=>r.y.bottom>edge).map(r=>({k:r.k,y:r.y.top-edge}));
   const rows=()=>[...talks.map(chatRow),...(tune.on==='playing'?[tuneRow()]:[]),...(stretch?[item('break','Time to stretch',about(stretch*60)+' at the Mac without a break','')]:[]),...fresh.filter(m=>m.rank).map(mailRow),...holidayRows(),...coming.soon.map(eventRow),...seats.map(ticketRow),...(coming.later.length?[laterRow(coming.later)]:[]),...(game?[courtRow(game)]:[]),...macRows(),...reviewRows(),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
-    ...(tune.on==='playing'?[]:[tuneRow()]),...(parcels.length?[lines('order','Orders',parcels)]:[]),...fresh.filter(m=>!m.rank).map(mailRow),daily(),...posts.map(n=>item('news',n.source,n.title,when(n.time))),...appRows()];
+    ...(tune.on==='playing'?[]:[tuneRow()]),...(parcels.length?[lines('order','Orders',parcels)]:[]),...fresh.filter(m=>!m.rank).map(mailRow),daily(),...picks.map(watchRow),...posts.map(n=>item('news',n.source,n.title,when(n.time))),...appRows()];
   t.className='';t.replaceChildren(...rows());
   const h=t.scrollHeight,n=t.children.length;if(h<=$('feed').clientHeight)return;
   t.append(...rows());t.style.animationDuration=h/SPEED+'s';void t.offsetHeight;t.className='roll';
