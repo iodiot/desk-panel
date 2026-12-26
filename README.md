@@ -32,6 +32,7 @@ On the phone, allow Desk Panel: calendar, notifications, notification access (Gm
 
 ## Optional
 
+- **Another app over the panel:** when the phone falls asleep in it, the panel comes back within a minute or so. A screen switched off with the panel in front stays off.
 - **Screen off when nobody is home:** put the address of your phone on the Wi-Fi and a number of minutes into the app's `files/home.txt`, for example `192.168.1.20 5`.
 - **Telegram channels:** names of public channels, one a line, in the app's `files/channels.txt`.
 - **An empty room:** if the camera is allowed, the panel goes black after ten minutes without movement in front of it, a touch, or work on the Mac, and lights up when somebody comes in. Frames are compared in memory as 32 x 24 grey cells and never stored or sent.

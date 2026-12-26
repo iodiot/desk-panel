@@ -91,10 +91,10 @@ public final class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/index.html");
     }
 
-    @Override protected void onStart() { super.onStart(); visible = true; upright.start(); if (gone) diary.nobodySince(); Presence.here(); seen = SystemClock.elapsedRealtime(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
+    @Override protected void onStart() { super.onStart(); visible = true; Return.cancel(this); upright.start(); if (gone) diary.nobodySince(); Presence.here(); seen = SystemClock.elapsedRealtime(); if (ready) { main.removeCallbacks(tick); tick.run(); } }
     @Override protected void onResume() { super.onResume(); MailListener.onChange = () -> main.post(this::mail); }
     @Override protected void onPause() { MailListener.onChange = null; super.onPause(); }
-    @Override protected void onStop() { visible = false; upright.stop(); sounds.quiet(); eyes.close(); main.removeCallbacks(tick); if (Morning.night()) NightWatch.plan(this); super.onStop(); }
+    @Override protected void onStop() { visible = false; upright.stop(); sounds.quiet(); eyes.close(); main.removeCallbacks(tick); if (Morning.night()) NightWatch.plan(this); else Return.covered(this); super.onStop(); }
     @Override protected void onDestroy() { work.shutdownNow(); macWork.shutdownNow(); lookWork.shutdownNow(); web.destroy(); super.onDestroy(); }
 
     @Override public void onWindowFocusChanged(boolean focus) {
