@@ -28,9 +28,9 @@ Needs the Android SDK (platform 36, build-tools 36.0.0) and JDK 21 on a Mac.
 
 The first build makes its own signing key, `panel.keystore`. Keep it: updates must be signed with the same one.
 
-On the phone, allow Desk Panel: calendar, notifications, notification access (Gmail and Telegram), photos, and "Appear on top" (to open after a restart).
+On the phone, allow Desk Panel: calendar, notifications, notification access (Gmail and Telegram), photos and videos, and "Appear on top" (to open after a restart).
 
-Telegram often notifies before it has downloaded a picture. To see those too, turn on Save to Gallery for private chats in Telegram (Settings, Data and Storage); the panel then takes the picture from the gallery.
+Telegram often notifies before it has downloaded a picture. To see those too, and videos, turn on Save to Gallery for private chats in Telegram (Settings, Data and Storage); the panel then takes them from the gallery. Videos play without sound: a short one repeats for half a minute, a long one stops after a minute.
 
 ## Optional
 

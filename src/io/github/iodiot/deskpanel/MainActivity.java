@@ -69,9 +69,15 @@ public final class MainActivity extends Activity {
         web.getSettings().setUserAgentString("DeskPanel/1.0 (Android)");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
-            /** Pictures from messages: they live in memory and have no address of their own. */
+            /** Pictures and videos from messages: they have no address of their own. */
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 if (!"photo.panel".equals(r.getUrl().getHost())) return null;
+                android.net.Uri film = MailListener.films.get(r.getUrl().getLastPathSegment());
+                if (film != null) try {
+                    String type = getContentResolver().getType(film);
+                    // The page reads it as a file, and it comes from another address than the page.
+                    return new WebResourceResponse(type == null ? "video/mp4" : type, null, 200, "OK", java.util.Map.of("Access-Control-Allow-Origin", "*"), getContentResolver().openInputStream(film));
+                } catch (java.io.IOException e) { android.util.Log.w("DeskPanel", "video " + e); }
                 byte[] jpeg = MailListener.photos.get(r.getUrl().getLastPathSegment());
                 return new WebResourceResponse("image/jpeg", null, new java.io.ByteArrayInputStream(jpeg == null ? new byte[0] : jpeg));
             }
@@ -85,7 +91,7 @@ public final class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        String[] missing = java.util.stream.Stream.of(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.CAMERA, "android.permission.POST_NOTIFICATIONS", MailListener.IMAGES)
+        String[] missing = java.util.stream.Stream.of(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.CAMERA, "android.permission.POST_NOTIFICATIONS", MailListener.IMAGES, MailListener.VIDEOS)
             .filter(x -> checkSelfPermission(x) != android.content.pm.PackageManager.PERMISSION_GRANTED).toArray(String[]::new);
         if (missing.length > 0) requestPermissions(missing, 1);
         web.loadUrl("file:///android_asset/index.html");

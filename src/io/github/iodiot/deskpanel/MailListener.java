@@ -49,7 +49,7 @@ public final class MailListener extends NotificationListenerService {
                 long time = newest == null || newest.getLong("time") == 0 ? n.getPostTime() : newest.getLong("time");
                 String type = newest == null ? null : newest.getString("type");
                 android.net.Uri uri = type == null || !type.startsWith("image/") ? null : newest.getParcelable("uri");
-                out.put(new JSONObject().put("id", chat).put("name", text(x, Notification.EXTRA_TITLE)).put("text", last.length() > 240 ? last.substring(0, 240) : last).put("count", messages == null ? 1 : Math.max(1, messages.length)).put("time", time).put("photo", uri != null ? photo(chat + "-" + time, uri) : PICTURE.matcher(last).find() ? saved(chat, time) : ""));
+                out.put(new JSONObject().put("id", chat).put("name", text(x, Notification.EXTRA_TITLE)).put("text", last.length() > 240 ? last.substring(0, 240) : last).put("count", messages == null ? 1 : Math.max(1, messages.length)).put("time", time).put("photo", uri != null ? photo(chat + "-" + time, uri) : PICTURE.matcher(last).find() ? saved(chat, time, false) : FILM.matcher(last).find() ? saved(chat, time, true) : ""));
             }
         } catch (Exception e) { android.util.Log.w("DeskPanel", "telegram", e); }
         unread = out.toString();
@@ -65,10 +65,17 @@ public final class MailListener extends NotificationListenerService {
     private final ExecutorService work = Executors.newCachedThreadPool();
     /** What Telegram writes instead of a picture it has not started to download. */
     private static final Pattern PICTURE = Pattern.compile("^(🖼|Photo$)");
-    /** How long after the message its picture may turn up in the gallery. */
-    private static final long ARRIVES = 30_000;
-    /** The newest picture message of each chat. */
-    private final Map<String, Long> pictured = new ConcurrentHashMap<>();
+    private static final Pattern FILM = Pattern.compile("^(📹|Video$)");
+    /** How long after the message its picture or video may turn up in the gallery. */
+    private static final long ARRIVES = 30_000, FILM_ARRIVES = 90_000;
+    /** Larger videos would not fit in the page's memory. */
+    private static final long FILM_MAX = 40_000_000;
+    /** The newest picture message and the newest video message of each chat. */
+    private final Map<String, Long> pictured = new ConcurrentHashMap<>(), filmed = new ConcurrentHashMap<>();
+    /** The newest videos by the names the page asks for; the files stay in the gallery. */
+    static final Map<String, android.net.Uri> films = Collections.synchronizedMap(new LinkedHashMap<String, android.net.Uri>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, android.net.Uri> e) { return size() > 6; }
+    });
 
     /** The picture's name once it is ready; until then nothing, and the list is sent again when it is. */
     private String photo(String name, android.net.Uri uri) {
@@ -95,19 +102,29 @@ public final class MailListener extends NotificationListenerService {
     }
 
     /** Telegram often notifies a moment before it downloads the picture and never adds it. With "Save to Gallery" on for private chats, the picture turns up there. */
-    private String saved(String chat, long time) {
-        String name = chat + "-" + time;
-        pictured.put(chat, time);
-        if (photos.containsKey(name)) return name;
-        if (checkSelfPermission(IMAGES) == android.content.pm.PackageManager.PERMISSION_GRANTED && opening.add(name)) work.execute(() -> {
+    private String saved(String chat, long time, boolean film) {
+        String name = (film ? "video-" : "") + chat + "-" + time;
+        Map<String, Long> newest = film ? filmed : pictured;
+        long arrives = film ? FILM_ARRIVES : ARRIVES;
+        newest.put(chat, time);
+        if (film ? films.containsKey(name) : photos.containsKey(name)) return name;
+        if (checkSelfPermission(film ? VIDEOS : IMAGES) == android.content.pm.PackageManager.PERMISSION_GRANTED && opening.add(name)) work.execute(() -> {
             try {
+                long before = -1;
+                int looks = 0;
                 while (true) {
-                    boolean last = System.currentTimeMillis() > time + ARRIVES;
-                    android.net.Uri uri = inGallery(time);
+                    boolean last = System.currentTimeMillis() > time + arrives;
+                    android.net.Uri uri = inGallery(film, time, arrives);
                     // The gallery does not say whose picture it is: with two chats at once, better none than a wrong one.
-                    if (pictured.entrySet().stream().anyMatch(e -> !e.getKey().equals(chat) && Math.abs(e.getValue() - time) <= ARRIVES)) return;
-                    if (uri != null) try { keep(name, uri); return; } catch (IOException e) { android.util.Log.w("DeskPanel", "saved photo " + e); }
-                    if (last) return;
+                    if (newest.entrySet().stream().anyMatch(e -> !e.getKey().equals(chat) && Math.abs(e.getValue() - time) <= arrives)) return;
+                    if (uri != null && film) {
+                        // Shown once the file has stopped growing.
+                        long size = size(uri);
+                        if (size > FILM_MAX) return;
+                        if (size > 0 && size == before) { films.put(name, uri); new Handler(getMainLooper()).post(this::telegram); return; }
+                        before = size;
+                    } else if (uri != null) try { keep(name, uri); return; } catch (IOException e) { android.util.Log.w("DeskPanel", "saved photo " + e); }
+                    if (last && (before <= 0 || looks++ > 3)) return;
                     Thread.sleep(500);
                 }
             } catch (Exception e) { android.util.Log.w("DeskPanel", "saved photo " + e); }
@@ -117,11 +134,17 @@ public final class MailListener extends NotificationListenerService {
     }
 
     static final String IMAGES = android.os.Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_IMAGES" : "android.permission.READ_EXTERNAL_STORAGE";
+    static final String VIDEOS = android.os.Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_EXTERNAL_STORAGE";
 
-    private android.net.Uri inGallery(long time) {
-        android.net.Uri all = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+    private long size(android.net.Uri uri) {
+        try (android.content.res.AssetFileDescriptor f = getContentResolver().openAssetFileDescriptor(uri, "r")) { return f == null ? -1 : f.getLength(); }
+        catch (IOException e) { return -1; }
+    }
+
+    private android.net.Uri inGallery(boolean film, long time, long arrives) {
+        android.net.Uri all = film ? android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI : android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
         try (android.database.Cursor c = getContentResolver().query(all, new String[]{"_id"}, "relative_path LIKE '%Telegram%' AND date_added BETWEEN ? AND ?",
-                new String[]{"" + (time / 1000 - 1), "" + (time + ARRIVES) / 1000}, "date_added DESC, _id DESC")) {
+                new String[]{"" + (time / 1000 - 1), "" + (time + arrives) / 1000}, "date_added DESC, _id DESC")) {
             return c != null && c.moveToFirst() ? android.content.ContentUris.withAppendedId(all, c.getLong(0)) : null;
         }
     }

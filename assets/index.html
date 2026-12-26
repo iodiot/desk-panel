@@ -80,6 +80,7 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 #alert.photo:after{content:'';position:absolute;inset:0;background:var(--pic) center/contain no-repeat}
 #alert.photo{overflow:hidden}#alert.photo>*{z-index:1}#alert.photo .who,#alert.photo .what{position:absolute;left:24px;margin:0;padding:6px 16px;border-radius:14px;background:#000a;opacity:1;max-width:calc(100% - 48px);box-sizing:border-box}
 #alert.photo .who{top:20px;font-size:26px}#alert.photo .what{bottom:46px;font-size:34px;-webkit-line-clamp:2}#alert.photo .what:empty{display:none}
+#alert>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#alert.photo>video{z-index:0}
 #alert .left{position:absolute;left:60px;bottom:26px;height:10px;width:calc(100% - 120px);border-radius:5px;background:#fff;opacity:.8;transform-origin:left}
 @keyframes left{to{transform:scaleX(0)}}
 #pause{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:center;padding:18px 44px;background:#000;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 1.6s}
@@ -296,15 +297,32 @@ async function chime(low){
     clearTimeout(hush);hush=setTimeout(()=>audio.suspend(),3000);
   }catch(e){console.warn('chime',e)}
 }
-function nextAlert(){clearTimeout(ending);clearTimeout(calm);showing=null;const a=queue.shift();if(a)open(a);else $('alert').className=''}
+function nextAlert(){clearTimeout(ending);clearTimeout(calm);showing=null;unroll();const a=queue.shift();if(a)open(a);else $('alert').className=''}
+/** A video from a message, silent. The word stays on the screen until it can play, or for good if it cannot. */
+let reel=null;
+function unroll(){if(!reel)return;if(reel.box){reel.box.pause();reel.box.remove();URL.revokeObjectURL(reel.box.src)}reel=null}
+async function roll(a){
+  const f=reel={name:a.photo},box=$('alert'),what=box.children[1];
+  try{
+    const file=await (await fetch('https://photo.panel/'+encodeURIComponent(a.photo))).blob();if(reel!==f||!file.size)return;
+    const v=f.box=document.createElement('video');v.muted=v.playsInline=v.loop=true;v.src=URL.createObjectURL(file);await v.play();
+    if(reel!==f)return;
+    v.loop=!(v.duration>=30);box.style.setProperty('--pic','none');box.classList.add('photo');what.style.fontSize='';what.textContent=caption(a.what);
+    box.append(v);run(queue.length?15000:Math.min(60000,Math.max(30000,v.duration*1000||0)));
+  }catch(e){console.warn('video',e);if(reel===f)unroll()}
+}
+const caption=t=>/^((🖼|📹)\s*)?(Photo|Sticker|Video)?$/u.test(t)?'':t.replace(/^(🖼|📹)\s*/u,'');
+/** The line along the bottom, and the end of the alert with it. */
+function run(ms){const left=$('alert').children[2];left.style.animation='none';void left.offsetWidth;left.style.animation=`left ${ms}ms linear forwards`;clearTimeout(ending);ending=setTimeout(nextAlert,ms)}
 function open(a,same){
-  const box=$('alert'),[who,what,left]=box.children;who.textContent=a.who;what.textContent=a.what;
+  const moving=/^video-/.test(a.photo||'');if(moving&&reel&&reel.name===a.photo)return;
+  unroll();
+  const box=$('alert'),[who,what]=box.children;who.textContent=a.who;what.textContent=a.what;
   what.className='what';if(!same)box.className='on wink';box.style.setProperty('--glow',a.glow);
-  box.classList.toggle('photo',!!a.photo);if(a.photo){box.style.setProperty('--pic',`url("https://photo.panel/${encodeURIComponent(a.photo)}")`);what.style.fontSize='';what.textContent=/^(🖼\s*)?(Photo|Sticker)?$/u.test(a.what)?'':a.what.replace(/^🖼\s*/u,'')}
+  box.classList.toggle('photo',!!a.photo&&!moving);if(a.photo&&!moving){box.style.setProperty('--pic',`url("https://photo.panel/${encodeURIComponent(a.photo)}")`);what.style.fontSize='';what.textContent=caption(a.what)}
   else fit(what,box,120,120);const ms=queue.length?15000:30000;showing={id:a.id,at:Date.now()};
   if(!same){chime(a.glow===GLOW.bad);calm=setTimeout(()=>box.classList.remove('wink'),10000)}
-  left.style.animation='none';void left.offsetWidth;left.style.animation=`left ${ms}ms linear forwards`;
-  clearTimeout(ending);ending=setTimeout(nextAlert,ms);
+  run(ms);if(moving)roll(a);
 }
 function dropAlert(id){queue=queue.filter(q=>q.id!==id);if(showing&&showing.id===id)nextAlert()}
 $('alert').onclick=nextAlert;
