@@ -49,7 +49,7 @@ public final class MailListener extends NotificationListenerService {
                 long time = newest == null || newest.getLong("time") == 0 ? n.getPostTime() : newest.getLong("time");
                 String type = newest == null ? null : newest.getString("type");
                 android.net.Uri uri = type == null || !type.startsWith("image/") ? null : newest.getParcelable("uri");
-                out.put(new JSONObject().put("id", chat).put("name", text(x, Notification.EXTRA_TITLE)).put("text", last.length() > 240 ? last.substring(0, 240) : last).put("count", messages == null ? 1 : Math.max(1, messages.length)).put("time", time).put("photo", uri == null ? "" : photo(chat + "-" + time, uri)));
+                out.put(new JSONObject().put("id", chat).put("name", text(x, Notification.EXTRA_TITLE)).put("text", last.length() > 240 ? last.substring(0, 240) : last).put("count", messages == null ? 1 : Math.max(1, messages.length)).put("time", time).put("photo", uri != null ? photo(chat + "-" + time, uri) : PICTURE.matcher(last).find() ? saved(chat, time) : ""));
             }
         } catch (Exception e) { android.util.Log.w("DeskPanel", "telegram", e); }
         unread = out.toString();
@@ -62,26 +62,68 @@ public final class MailListener extends NotificationListenerService {
         @Override protected boolean removeEldestEntry(Map.Entry<String, byte[]> e) { return size() > 6; }
     });
     private final Set<String> opening = Collections.synchronizedSet(new HashSet<>());
-    private final ExecutorService work = Executors.newSingleThreadExecutor();
+    private final ExecutorService work = Executors.newCachedThreadPool();
+    /** What Telegram writes instead of a picture it has not started to download. */
+    private static final Pattern PICTURE = Pattern.compile("^(🖼|Photo$)");
+    /** How long after the message its picture may turn up in the gallery. */
+    private static final long ARRIVES = 30_000;
+    /** The newest picture message of each chat. */
+    private final Map<String, Long> pictured = new ConcurrentHashMap<>();
 
     /** The picture's name once it is ready; until then nothing, and the list is sent again when it is. */
     private String photo(String name, android.net.Uri uri) {
         if (photos.containsKey(name)) return name;
         if (opening.add(name)) work.execute(() -> {
             try {
-                Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), uri), (d, info, source) -> {
-                    int longest = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
-                    d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
-                    if (longest > 2400) d.setTargetSampleSize((longest + 2399) / 2400);
-                });
-                ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
-                b.compress(Bitmap.CompressFormat.JPEG, 90, jpeg);
-                photos.put(name, jpeg.toByteArray());
-                new Handler(getMainLooper()).post(this::telegram);
+                keep(name, uri);
             } catch (Exception e) { android.util.Log.w("DeskPanel", "photo " + e); }
             finally { opening.remove(name); }
         });
         return "";
+    }
+
+    private void keep(String name, android.net.Uri uri) throws IOException {
+        Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), uri), (d, info, source) -> {
+            int longest = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+            d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+            if (longest > 2400) d.setTargetSampleSize((longest + 2399) / 2400);
+        });
+        ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.JPEG, 90, jpeg);
+        photos.put(name, jpeg.toByteArray());
+        new Handler(getMainLooper()).post(this::telegram);
+    }
+
+    /** Telegram often notifies a moment before it downloads the picture and never adds it. With "Save to Gallery" on for private chats, the picture turns up there. */
+    private String saved(String chat, long time) {
+        String name = chat + "-" + time;
+        pictured.put(chat, time);
+        if (photos.containsKey(name)) return name;
+        if (checkSelfPermission(IMAGES) == android.content.pm.PackageManager.PERMISSION_GRANTED && opening.add(name)) work.execute(() -> {
+            try {
+                while (true) {
+                    boolean last = System.currentTimeMillis() > time + ARRIVES;
+                    android.net.Uri uri = inGallery(time);
+                    // The gallery does not say whose picture it is: with two chats at once, better none than a wrong one.
+                    if (pictured.entrySet().stream().anyMatch(e -> !e.getKey().equals(chat) && Math.abs(e.getValue() - time) <= ARRIVES)) return;
+                    if (uri != null) try { keep(name, uri); return; } catch (IOException e) { android.util.Log.w("DeskPanel", "saved photo " + e); }
+                    if (last) return;
+                    Thread.sleep(500);
+                }
+            } catch (Exception e) { android.util.Log.w("DeskPanel", "saved photo " + e); }
+            finally { opening.remove(name); }
+        });
+        return "";
+    }
+
+    static final String IMAGES = android.os.Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_IMAGES" : "android.permission.READ_EXTERNAL_STORAGE";
+
+    private android.net.Uri inGallery(long time) {
+        android.net.Uri all = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        try (android.database.Cursor c = getContentResolver().query(all, new String[]{"_id"}, "relative_path LIKE '%Telegram%' AND date_added BETWEEN ? AND ?",
+                new String[]{"" + (time / 1000 - 1), "" + (time + ARRIVES) / 1000}, "date_added DESC, _id DESC")) {
+            return c != null && c.moveToFirst() ? android.content.ContentUris.withAppendedId(all, c.getLong(0)) : null;
+        }
     }
 
     @Override public void onNotificationPosted(StatusBarNotification n) {

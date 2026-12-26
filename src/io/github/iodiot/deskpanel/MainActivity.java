@@ -85,7 +85,7 @@ public final class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        String[] missing = java.util.stream.Stream.of(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.CAMERA, "android.permission.POST_NOTIFICATIONS")
+        String[] missing = java.util.stream.Stream.of(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.CAMERA, "android.permission.POST_NOTIFICATIONS", MailListener.IMAGES)
             .filter(x -> checkSelfPermission(x) != android.content.pm.PackageManager.PERMISSION_GRANTED).toArray(String[]::new);
         if (missing.length > 0) requestPermissions(missing, 1);
         web.loadUrl("file:///android_asset/index.html");

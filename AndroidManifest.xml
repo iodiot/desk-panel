@@ -7,6 +7,9 @@
     <!-- Movement in front of the panel; see Eyes. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
+    <!-- Telegram pictures that come after their notification; see MailListener. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Lets the panel open itself after a restart and in the morning. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
