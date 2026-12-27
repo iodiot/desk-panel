@@ -40,7 +40,7 @@ Telegram often notifies before it has downloaded a picture. To see those too, an
 ## Optional
 
 - **Another app over the panel:** when the phone falls asleep in it, the panel comes back within a minute or so. A screen switched off with the panel in front stays off.
-- **Screen off when nobody is home:** put the address of your phone on the Wi-Fi and a number of minutes into the app's `files/home.txt`, for example `192.168.1.20 5`.
+- **Screen off when nobody is home:** put the name or address of your phone on the Wi-Fi and a number of minutes into the app's `files/home.txt`, for example `iPhone.local 5`. A name is better: the router may give the phone another address. Using the Mac counts as being home too.
 - **Telegram channels:** names of public channels, one a line, in the app's `files/channels.txt`. The two newest posts of each are shown; `name:4` shows four.
 - **An empty room:** if the camera is allowed, the panel goes black after ten minutes without movement in front of it, a touch, or work on the Mac, and lights up when somebody comes in. Frames are compared in memory as 32 x 24 grey cells and never stored or sent.
 - **Diary:** the same signs, minute by minute, make a card with the hours spent at the desk today; a touch on it or anywhere on the left side opens three pages: today and the six days before, a heat map of the room, and movement by half-hours. At 21:30 they come up by themselves. The heat map is made of counts per cell, never of pictures. It is kept on the phone, a small file a day, and copied to the Mac every hour if the helper is installed; `mac/restore.sh` brings the copies back.

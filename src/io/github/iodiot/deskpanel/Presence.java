@@ -9,8 +9,9 @@ import java.net.*;
 import java.nio.file.Files;
 
 /**
- * Is the owner at home? Looks for their phone on the Wi-Fi. files/home.txt holds its address and after how many
- * minutes of silence the screen may sleep, for example "192.168.1.20 5"; without the file this is off.
+ * Is the owner at home? Looks for their phone on the Wi-Fi. files/home.txt holds its name and after how many
+ * minutes of silence the screen may sleep, for example "iPhone.local 5"; without the file this is off.
+ * A phone may keep silent for hours while it lies unused, so work at the Mac counts as well.
  */
 public final class Presence extends BroadcastReceiver {
     private static volatile long seen = SystemClock.elapsedRealtime();
@@ -29,7 +30,7 @@ public final class Presence extends BroadcastReceiver {
         ConnectivityManager net = c.getSystemService(ConnectivityManager.class);
         NetworkCapabilities on = net.getNetworkCapabilities(net.getActiveNetwork());
         // Without Wi-Fi of its own the panel can't tell, so it doesn't count the silence.
-        if (on == null || !on.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || answers(home[0])) here();
+        if (on == null || !on.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || answers(home[0]) || new Store(c.getFilesDir()).macInUse()) here();
         limit = Long.parseLong(home[1]) * 60_000;
     }
 

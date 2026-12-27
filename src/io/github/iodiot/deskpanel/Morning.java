@@ -28,6 +28,8 @@ public final class Morning extends BroadcastReceiver {
 
     @Override public void onReceive(Context c, Intent i) {
         plan(c);
+        // The screen may be on already, after a night at the Mac: the day starts with somebody at home all the same.
+        Presence.here();
         if (plugged(c)) wake(c);
     }
 
