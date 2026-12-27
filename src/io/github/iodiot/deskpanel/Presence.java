@@ -30,8 +30,23 @@ public final class Presence extends BroadcastReceiver {
         ConnectivityManager net = c.getSystemService(ConnectivityManager.class);
         NetworkCapabilities on = net.getNetworkCapabilities(net.getActiveNetwork());
         // Without Wi-Fi of its own the panel can't tell, so it doesn't count the silence.
-        if (on == null || !on.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || answers(home[0]) || new Store(c.getFilesDir()).macInUse()) here();
+        if (on == null || !on.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || found(c, home[0]) || new Store(c.getFilesDir()).macInUse()) here();
         limit = Long.parseLong(home[1]) * 60_000;
+    }
+
+    /**
+     * A phone lying asleep doesn't answer to its name, only to its address. So the address that worked last is kept
+     * and asked first, and the name serves to learn a new one.
+     */
+    private static boolean found(Context c, String name) {
+        File kept = new File(c.getFilesDir(), "home-address.txt");
+        try { if (answers(new String(Files.readAllBytes(kept.toPath())).trim())) return true; } catch (Exception ignored) { }
+        try {
+            String ip = InetAddress.getByName(name).getHostAddress();
+            if (!answers(ip)) return false;
+            Files.write(kept.toPath(), ip.getBytes());
+            return true;
+        } catch (Exception e) { return false; }
     }
 
     private static boolean answers(String ip) {

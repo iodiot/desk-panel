@@ -54,7 +54,7 @@ public final class MainActivity extends Activity {
         diary = new Diary(getFilesDir());
         sounds = new Sounds(getApplicationContext());
         heat = new Heat(getFilesDir());
-        eyes = new Eyes(getApplicationContext(), heat, () -> { seen = SystemClock.elapsedRealtime(); moved = true; if (empty) main.post(this::light); });
+        eyes = new Eyes(getApplicationContext(), heat, () -> { seen = SystemClock.elapsedRealtime(); Presence.here(); moved = true; if (empty) main.post(this::light); });
         try { patience = (long) (Double.parseDouble(store.read("empty.txt").trim()) * 60_000); } catch (Exception ignored) { }
         web = new WebView(this);
         web.setBackgroundColor(0xFF000000);
