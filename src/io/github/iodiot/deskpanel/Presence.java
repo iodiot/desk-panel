@@ -7,6 +7,8 @@ import android.os.*;
 import java.io.File;
 import java.net.*;
 import java.nio.file.Files;
+import java.util.*;
+import java.util.concurrent.*;
 
 /**
  * Is the owner at home? Looks for their phone on the Wi-Fi. files/home.txt holds its name and after how many
@@ -30,23 +32,39 @@ public final class Presence extends BroadcastReceiver {
         ConnectivityManager net = c.getSystemService(ConnectivityManager.class);
         NetworkCapabilities on = net.getNetworkCapabilities(net.getActiveNetwork());
         // Without Wi-Fi of its own the panel can't tell, so it doesn't count the silence.
-        if (on == null || !on.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || found(c, home[0]) || new Store(c.getFilesDir()).macInUse()) here();
+        if (on == null || !on.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || found(c, home[0])) here();
         limit = Long.parseLong(home[1]) * 60_000;
     }
 
     /**
-     * A phone lying asleep doesn't answer to its name, only to its address. So the address that worked last is kept
-     * and asked first, and the name serves to learn a new one.
+     * A phone lying asleep may not answer to its name, only to its address, and the router changes that now and then,
+     * back to an old one too. So all is asked at once: the name, the last addresses that worked, and the Mac.
      */
     private static boolean found(Context c, String name) {
         File kept = new File(c.getFilesDir(), "home-address.txt");
-        try { if (answers(new String(Files.readAllBytes(kept.toPath())).trim())) return true; } catch (Exception ignored) { }
+        List<String> known = new ArrayList<>();
+        try { for (String ip : new String(Files.readAllBytes(kept.toPath())).trim().split("\\s+")) if (!ip.isEmpty()) known.add(ip); } catch (Exception ignored) { }
+        ExecutorService all = Executors.newCachedThreadPool();
         try {
-            String ip = InetAddress.getByName(name).getHostAddress();
-            if (!answers(ip)) return false;
-            Files.write(kept.toPath(), ip.getBytes());
-            return true;
-        } catch (Exception e) { return false; }
+            CompletionService<Boolean> first = new ExecutorCompletionService<>(all);
+            for (String ip : known) first.submit(() -> answers(ip));
+            first.submit(() -> new Store(c.getFilesDir()).macInUse());
+            // Goes on after another answer was quicker: this is how a new address is learnt.
+            first.submit(() -> {
+                String ip = name.endsWith(".local") ? Named.find(name, 4000) : name;
+                if (ip == null || !answers(ip)) return false;
+                if (known.isEmpty() || !known.get(0).equals(ip)) {
+                    List<String> now = new ArrayList<>(known);
+                    now.remove(ip);
+                    now.add(0, ip);
+                    Files.write(kept.toPath(), String.join(" ", now.subList(0, Math.min(4, now.size()))).getBytes());
+                }
+                return true;
+            });
+            for (int n = known.size() + 2; n > 0; n--) if (first.take().get()) return true;
+        } catch (Exception e) { android.util.Log.w("DeskPanel", "presence " + e); }
+        finally { all.shutdown(); }
+        return false;
     }
 
     private static boolean answers(String ip) {
@@ -57,10 +75,10 @@ public final class Presence extends BroadcastReceiver {
         catch (Exception e) { return false; }
     }
 
-    /** While the screen sleeps the app is frozen, so an alarm looks once a minute. */
+    /** While the screen sleeps the app is frozen, so an alarm looks three times a minute. */
     static void watch(Context c) {
         PendingIntent next = PendingIntent.getBroadcast(c, 1, new Intent(c, Presence.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        c.getSystemService(AlarmManager.class).setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 60_000, next);
+        c.getSystemService(AlarmManager.class).setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 20_000, next);
     }
 
     @Override public void onReceive(Context c, Intent i) {
