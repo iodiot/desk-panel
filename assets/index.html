@@ -548,7 +548,7 @@ function sky(){
 }
 /** What to wear, tuned by experience: up to 13° a winter jacket, 14-17° a windbreaker, then long sleeves; T-shirt from 24°. A strong wind counts as colder. */
 function outfit(t,wind,wet){
-  const f=Math.round(t-Math.max(0,wind-4)*.7),kind=f<5?'cold':f<14?'winter':f<18?'wind':f<24?'top':'tee';
+  const f=Math.round(t-Math.max(0,wind-4)*.7),kind=f<5?'cold':f<13?'winter':f<18?'wind':f<24?'top':'tee';
   const name={cold:'Jacket and hat',winter:'Winter jacket',wind:'Windbreaker',top:'Long sleeves',tee:'T-shirt'}[kind];
   return{kind,wet,name};
 }
