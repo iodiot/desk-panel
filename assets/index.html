@@ -546,9 +546,9 @@ function sky(){
   const n=Date.now()/1000,c=wx.current,day=wx.daily.sunrise.some((t,i)=>n>=t&&n<wx.daily.sunset[i]);
   $('sky').innerHTML=skyIcon(skyKind(c.weather_code,c.wind_speed_10m),day);
 }
-/** What to wear, tuned by experience: up to 13° a winter jacket, 14-17° a windbreaker, then long sleeves; T-shirt from 24°. A strong wind counts as colder. */
+/** What to wear, tuned by experience: up to 12° a winter jacket, 13-17° a windbreaker, then long sleeves; T-shirt from 24°. Wind above 3 m/s counts as colder. */
 function outfit(t,wind,wet){
-  const f=Math.round(t-Math.max(0,wind-4)*.7),kind=f<5?'cold':f<13?'winter':f<18?'wind':f<24?'top':'tee';
+  const f=Math.round(t-Math.max(0,wind-3)*.7),kind=f<5?'cold':f<13?'winter':f<18?'wind':f<24?'top':'tee';
   const name={cold:'Jacket and hat',winter:'Winter jacket',wind:'Windbreaker',top:'Long sleeves',tee:'T-shirt'}[kind];
   return{kind,wet,name};
 }

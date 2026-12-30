@@ -21,5 +21,7 @@ $T/apksigner sign --ks panel.keystore --ks-pass pass:android --out build/desk-pa
 echo "Built build/desk-panel.apk"
 if [ "${1:-}" = install ]; then
   $SDK/platform-tools/adb install -r build/desk-panel.apk
+  # An update wipes the app's alarms. Seen by the screen, the panel starts afresh: it finds nobody home and plans to look again.
+  $SDK/platform-tools/adb shell input keyevent KEYCODE_WAKEUP
   $SDK/platform-tools/adb shell am start -n io.github.iodiot.deskpanel/.MainActivity
 fi
