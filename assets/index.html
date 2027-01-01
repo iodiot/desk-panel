@@ -331,7 +331,7 @@ function open(a,same){
   const box=$('alert'),[who,what]=box.children;who.textContent=a.who;what.textContent=a.what;
   what.className='what';if(!same)box.className='on wink';box.style.setProperty('--glow',a.glow);
   box.classList.toggle('photo',!!a.photo&&!moving);if(a.photo&&!moving){box.style.setProperty('--pic',`url("https://photo.panel/${encodeURIComponent(a.photo)}")`);what.style.fontSize='';what.textContent=caption(a.what)}
-  else fit(what,box,120,120);const ms=queue.length?15000:30000;showing={id:a.id,at:Date.now()};
+  else fit(what,box,120,120);const ms=queue.length?15000:a.ms||30000;showing={id:a.id,at:Date.now()};
   if(!same){chime(a.glow===GLOW.bad);calm=setTimeout(()=>box.classList.remove('wink'),10000)}
   run(ms);if(moving)roll(a);
 }
@@ -357,7 +357,7 @@ function watchChats(){
 function watchMac(){mac.forEach(m=>{
   if(m.busy){busy[m.id]=m.since;dropAlert('mac:'+m.id)}
   else if(busy[m.id]){const ms=Date.now()-busy[m.id];delete busy[m.id];
-    if(ms>180000)announce({id:'mac:'+m.id,who:'Claude Code · '+m.project,what:m.name+': done, waiting for you',glow:GLOW.mac})}})}
+    if(ms>180000)announce({id:'mac:'+m.id,who:'Claude Code · '+m.project,what:m.name+': done, waiting for you',glow:GLOW.mac,ms:15000})}})}
 /** With an App Store Connect key: a version whose state changed since the last look. */
 function watchApps(was,now){now.forEach(a=>{
   const old=was.find(o=>o.name===a.name);if(!old||!old.versions||!a.versions)return;
