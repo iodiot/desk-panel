@@ -103,9 +103,12 @@ body.night #night{display:flex}
 /* One card at a time over the whole right side, its words as large as fit; it turns into the next one. */
 #track{position:relative;height:100%}
 #track .app{position:absolute;left:0;top:0;width:calc(100%/var(--k,1));height:calc(100%/var(--k,1));margin:0;padding:calc(22px/var(--k,1)) calc(32px/var(--k,1));border-radius:calc(34px/var(--k,1));transform:scale(var(--k,1));transform-origin:0 0;visibility:hidden;overflow:hidden}
-#track .item .main>div:nth-child(2){-webkit-line-clamp:7}#track .power{align-items:center}#track .diary{align-content:center;justify-content:center}
-#track .app:not(.item,.power,.diary){flex-direction:column;justify-content:center;align-items:stretch}#track .app:not(.item,.power,.diary) .main{flex:none}#track .app:not(.item,.power,.diary) .states{text-align:left}
+#track .item .main>div:nth-child(2){-webkit-line-clamp:7}#track .app:not(.item,.power,.diary){flex-direction:column;justify-content:center;align-items:stretch}#track .app:not(.item,.power,.diary) .main{flex:none}#track .app:not(.item,.power,.diary) .states{text-align:left}
 #track .lines .main>div:nth-child(2)>div{align-items:baseline;margin-top:5px}#track .lines .main>div:nth-child(2)>div>div:last-child{white-space:normal;overflow-wrap:break-word;min-width:0}
+/* Only the top left corner is drawn: its lines and its colour die away to the right and down, where the stand covers the screen. */
+#track .app{background:radial-gradient(100% 100% at 0 0,rgba(var(--edge),.3),rgba(var(--edge),.17) 40%,rgba(var(--edge),.06) 72%,transparent);box-shadow:none;align-items:flex-start}
+#track .app:before{display:block;padding:calc(3px/var(--k,1));background:radial-gradient(100% 100% at 0 0,rgba(var(--edge),1),rgba(var(--edge),.75) 35%,rgba(var(--edge),.25) 70%,transparent 96%)}
+#track .mac.waits{--edge:227,168,87}#track .diary{align-content:start;--under:#0d0c0a}#track .charge{background:#ffffff24}#track .app:not(.item,.power,.diary){justify-content:flex-start}
 #track .app.on{visibility:visible;z-index:1}#track .app.off{visibility:visible}
 #week{position:fixed;inset:0;z-index:4;background:#000;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility .4s}#week.on{opacity:1;visibility:visible;pointer-events:auto}
 #week .sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:12px 44px;will-change:transform,opacity}#week>*:not(.sheet){z-index:2}
@@ -530,7 +533,7 @@ function morph(old,row){
   // From where p stands to where q stands, in the measures of p's own card.
   const to=(r,p,q)=>`translate(${(q.x-p.x)/k(r)}px,${(q.y-p.y)/k(r)}px) scale(${Math.min(2,Math.max(.5,q.size/p.size))})`,rest='translate(0,0) scale(1)';
   old.classList.add('off');
-  move(row,[{opacity:0},{opacity:1}],{duration:ms*.45,easing:'linear'});
+  move(row,[{opacity:0},{opacity:1}],{duration:ms*.45,easing:'linear'});move(old,[{opacity:1},{opacity:0}],{duration:ms*.45,delay:ms*.12,easing:'linear'});
   a.forEach((e,i)=>{const sign=e.className==='mark';e.style.transformOrigin='0 0';
     move(e,[{transform:rest},{transform:same&&now[i]?to(old,was[i],now[i]):'translate(0,-40px) scale(1)'}]);move(e,[{opacity:1},{opacity:0}],{duration:ms*(sign?.5:.28),easing:'linear'});
     if(sign&&e.firstElementChild)move(e.firstElementChild,[{transform:'none'},{transform:'rotate(180deg) scale(.5)'}])});
