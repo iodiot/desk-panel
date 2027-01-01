@@ -87,6 +87,10 @@ body.empty #air *,body.night #air *{animation-play-state:paused}
 /* An upright picture with words: the words large on the left, the picture over the rest. */
 #alert.tall:after{left:38%;background-size:cover;background-position:50% 55%;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 12%,#0004 30%,#000 58%)}
 #alert.photo{overflow:hidden}#alert.photo>*{z-index:1}#alert.photo .who,#alert.photo .what{position:absolute;left:44px;margin:0;opacity:1;max-width:calc(100% - 88px);text-shadow:0 0 16px #000,0 0 6px #000}
+/* A picture without words that leaves the sides free: they take its own colours, and only the name has some dark behind it. */
+#alert.free:before,#alert.free.wink:before{filter:blur(44px) brightness(.72) saturate(1.35)}#alert.free:after{display:none}
+#alert.free .who{background:#000c;box-shadow:0 0 34px 26px #000c;border-radius:30px;padding:0 6px}#alert.free>video{-webkit-mask-image:none}
+#alert>img{position:absolute;inset:0;margin:auto;height:100%;width:auto;display:block}#alert.free>img{z-index:0;will-change:transform}
 #alert.photo .who{top:24px;font-size:36px;font-weight:600}#alert.photo .what{bottom:54px;font-size:46px;-webkit-line-clamp:2}#alert.photo .what:empty{display:none}#alert.tall .who,#alert.tall .what{max-width:50%}#alert.tall .what{top:86px;bottom:auto;font-size:54px;-webkit-line-clamp:6}
 #alert>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#alert.photo>video{z-index:0}#alert.photo>video{-webkit-mask-image:linear-gradient(#0004,#0004 16%,#000 34%)}#alert.words>video{-webkit-mask-image:linear-gradient(#0004,#0004 16%,#000 32%,#000 44%,#0004 60%)}#alert.full>video{object-fit:cover}#alert.tall>video{left:38%;width:62%;object-fit:cover;object-position:50% 50%;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 12%,#0004 30%,#000 58%)}
 #alert .left{position:absolute;left:60px;bottom:26px;height:10px;width:calc(100% - 120px);border-radius:5px;background:#fff;opacity:.8;transform-origin:left}
@@ -124,7 +128,7 @@ body.night #night{display:flex}
 #track .mac.waits{--edge:227,168,87}#track .diary{align-content:start;--under:#0d0c0a}#track .charge{background:#ffffff24}#track .power:has(.cell:nth-child(3)){display:grid;grid-template-columns:1fr 1fr;gap:10px 30px;align-content:start}#track .power:has(.cell:nth-child(3)) .level{font-size:54px;line-height:1.1}#track .app:not(.item,.power,.diary){justify-content:flex-start}
 /* A message with a picture is laid out like a film poster: the picture over most of the card, the words large on the dark side of it. */
 /* Under the words only a quarter of the picture's light is left: they can be read even over a white one. */
-#track .shot>img{position:absolute;right:0;top:0;width:78%;height:100%;object-fit:cover;object-position:50% 42%;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 30%,#0004 50%,#000 82%,#000 92%,#0006),linear-gradient(#000 80%,#0003);-webkit-mask-composite:source-in;mask-composite:intersect}#track .shot.wide>img{width:100%;-webkit-mask-image:linear-gradient(90deg,#0003,#0004 30%,#0004 60%,#000 86%,#000 93%,#0006),linear-gradient(#000 80%,#0003)}#track .shot.alone>img{width:100%;-webkit-mask-image:linear-gradient(90deg,#000 92%,#0006),linear-gradient(#0004,#0004 17%,#000 40%,#000 80%,#0003)}#track .shot.veil>img{-webkit-mask-image:linear-gradient(90deg,transparent,#0004 30%,#0004 50%,#000 82%,#000 92%,#0006),linear-gradient(#0004,#0004 16%,#000 34%,#000 80%,#0003)}#track .shot.veil.wide>img{-webkit-mask-image:linear-gradient(90deg,#0003,#0004 30%,#0004 60%,#000 86%,#000 93%,#0006),linear-gradient(#0004,#0004 16%,#000 34%,#000 80%,#0003)}#track .shot.dim>img{opacity:.4}
+#track .shot>img{position:absolute;right:0;top:0;width:78%;height:100%;object-fit:cover;object-position:50% 42%;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 30%,#0004 50%,#000 82%,#000 92%,#0006),linear-gradient(#000 80%,#0003);-webkit-mask-composite:source-in;mask-composite:intersect}#track .shot.wide>img{width:100%;-webkit-mask-image:linear-gradient(90deg,#0003,#0004 30%,#0004 60%,#000 86%,#000 93%,#0006),linear-gradient(#000 80%,#0003)}#track .shot.alone>img{object-position:50% 30%;width:100%;-webkit-mask-image:linear-gradient(90deg,#000 92%,#0006),linear-gradient(#0004,#0004 17%,#000 40%,#000 80%,#0003)}#track .shot.upright>img{width:54%;object-position:50% 40%;-webkit-mask-image:none;z-index:1}#track .shot.upright:after{content:'';position:absolute;inset:-40px;background:var(--pic) center/cover;filter:blur(34px) brightness(.28) saturate(1.4)}#track .shot.alone.upright:after{filter:blur(34px) brightness(.35) saturate(1.4)}#track .shot.upright .main,#track .shot.upright:before{z-index:2}#track .shot.upright .main>div,#track .shot.upright .main>div:nth-child(2){max-width:41%}#track .shot.veil:not(.upright)>img{-webkit-mask-image:linear-gradient(90deg,transparent,#0004 30%,#0004 50%,#000 82%,#000 92%,#0006),linear-gradient(#0004,#0004 16%,#000 34%,#000 80%,#0003)}#track .shot.veil.wide>img{-webkit-mask-image:linear-gradient(90deg,#0003,#0004 30%,#0004 60%,#000 86%,#000 93%,#0006),linear-gradient(#0004,#0004 16%,#000 34%,#000 80%,#0003)}#track .shot.dim>img{opacity:.4}
 #track .shot{background:radial-gradient(100% 100% at 0 0,rgba(var(--edge),.14),rgba(var(--edge),.07) 40%,transparent 80%)}
 #track .shot:before{z-index:1}#track .shot .main{z-index:1}#track .shot .side{display:none}#track .shot .main>div{text-shadow:0 0 14px #000,0 0 5px #000a}#track .shot .genre{color:var(--ink)}#track .shot .main>div:nth-child(2){max-width:62%;font-weight:500}
 #track .watch .genre{font-size:32px;line-height:1.2;margin-top:12px;color:var(--soft)}#track .watch .main>div:nth-child(2){font-weight:600}
@@ -224,8 +228,10 @@ function wordRow(){const w=WORDS[Math.floor(Date.parse(iso(Date.now()))/864e5)%W
 /** The picture under the words of a card, like a film poster. The large one first, the plain one if there is no larger. */
 function pictured(row,src,large){if(!src)return row;const img=new Image();row.classList.add('shot');
   // A tiny preview would only be a blur.
-  img.onload=()=>img.naturalWidth<240?img.onerror():row.classList.toggle('wide',img.naturalWidth>img.naturalHeight*1.2);
-  img.onerror=()=>{if(large&&img.src!==src){img.src=src;return}img.remove();row.classList.remove('shot','alone','wide');if(row.classList.contains('on'))grow(row)};
+  img.onload=()=>{const w=img.naturalWidth,h=img.naturalHeight;if(w<240)return img.onerror();
+    row.classList.toggle('wide',w>h*1.2);if(w>=h*.95||!/ (alone|own)\b/.test(row.className))return;
+    row.style.setProperty('--pic',`url("${img.src}")`);row.classList.add('upright');if(row.classList.contains('on'))grow(row)};
+  img.onerror=()=>{if(large&&img.src!==src){img.src=src;return}img.remove();row.classList.remove('shot','alone','own','wide','upright');if(row.classList.contains('on'))grow(row)};
   img.src=large||src;row.append(img);return row}
 /** Keeps together what should not part at the end of a line: numbers, dashes, hyphens, short words with the next one. */
 function tie(t){return(t||'').replace(/(\p{Extended_Pictographic}\uFE0F?)\s?(?=[\p{L}\p{N}])/gu,(m,e,i,all)=>all.slice(i+m.length).match(/^\S*/)[0].length>12?e+' ':e+'\u00a0').replace(/(\d) (?=\d{3}\b)/g,'$1\u00a0').replace(/([\p{L}\p{N}])-(?=[\p{L}\p{N}])/gu,(m,a,i,all)=>{const w=all.slice(0,i+1).match(/\S*$/)[0].length+all.slice(i+2).match(/^\S*/)[0].length;return w<=14?a+'\u2011':m}).replace(/ ([–—·])(?= )/g,'\u00a0$1').replace(/ (?=\S{1,2}$)/,'\u00a0').replace(/(^|[\s(«"])(\p{L}{1,2}) (?=\S{1,7}(\s|$))/gu,'$1$2\u00a0').replace(/(\d) (?=(h|min|km|m|%|°|€|г|год|часов|минут)(\P{L}|$))/gu,'$1\u00a0')}
@@ -233,7 +239,7 @@ function tie(t){return(t||'').replace(/(\p{Extended_Pictographic}\uFE0F?)\s?(?=[
 function cutTo(t,most){t=(t||'').trim();if(t.length<=most)return t;const whole=t.slice(0,most+1).match(/^.{25,}[.!?…](?=\s)/u);if(whole)return whole[0];const part=t.slice(0,most+1).match(/^.{28,}(?=[,;:]\s|\s[–—-]\s)/u);if(part)return part[0].replace(/,\s*\S{1,8}$/,'');return t.slice(0,most-3).replace(/[\s,;:–—-]+\S*$/,'').replace(/(\s+\p{L}{1,4})+$/u,'')+'…'}
 /** A message; with a picture, a video or a link the picture takes the right half, or more when there are no words. */
 function chatRow(t){
-  const words=t.photo?gist(t):t.text||'New message',row=item('chat'+(t.photo?words?' shot':' shot alone':''),t.name+(t.count>1?` · ${t.count} new`:''),words,when(t.time));
+  const words=t.photo?gist(t):t.text||'New message',row=item('chat'+(t.photo?!words?' shot alone':words.length<=60&&!/^link-/.test(t.photo)?' shot own':' shot':''),t.name+(t.count>1?` · ${t.count} new`:''),words,when(t.time));
   return t.photo?pictured(row,pic((/^video-/.test(t.photo)?'poster-':'')+t.photo)):row}
 const span=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'under a minute':m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
 const macState=m=>m.busy?span(Date.now()-m.since).replace(/ 0 min$/,''):'waiting for you';
@@ -356,7 +362,7 @@ async function roll(a){
     const file=await (await fetch(pic(a.photo))).blob();if(reel!==f||!file.size)return;
     const v=f.box=document.createElement('video');v.muted=v.playsInline=v.loop=true;v.src=URL.createObjectURL(file);await v.play();
     if(reel!==f)return;
-    v.loop=!(v.duration>=30);box.style.setProperty('--pic','none');box.classList.add('photo');what.style.fontSize='';what.textContent=tie(gist(a));shape(box,v.videoWidth,v.videoHeight,what.textContent);
+    v.loop=!(v.duration>=30);box.style.setProperty('--pic',`url("${pic('poster-'+a.photo)}")`);box.classList.add('photo');what.style.fontSize='';what.textContent=tie(gist(a));shape(box,v.videoWidth,v.videoHeight,what.textContent);
     box.append(v);run(queue.length?15000:Math.min(60000,Math.max(30000,v.duration*1000||0)));
   }catch(e){console.warn('video',e);if(reel===f)unroll()}
 }
@@ -365,8 +371,13 @@ let pic=name=>'https://photo.panel/'+encodeURIComponent(name);
 /** What a picture needs beside it. A person's own words stay whole; of a page's title the first sentences do, without tags and credits. */
 function gist(m){let t=caption(m.text||m.what||'').replace(/\s*(подписал\p{L}*|подпишись|подписывайся|підпишись|підписуйся)\s+(на\s+)?(нас|канал)\p{P}*\s*$/iu,'');if(!/^link-/.test(m.photo||''))return t;
   t=t.replace(/(^|\s)[#@][\p{L}\p{N}_.]+/gu,' ').replace(/\s+/g,' ').replace(/\s*(cr[ée]dits?|photo|video|via|by|фото|видео)\s*:?\s*$/i,'').trim();return cutTo(t,62)}
+/** An upright picture: first the whole of it, then closer and slowly from top to bottom, and the whole again. */
+function stroll(img,ms){
+  const H=innerHeight,w=H*img.naturalWidth/img.naturalHeight,z=Math.min(1.6,innerWidth*.7/w);if(z<1.15)return;
+  const y=H*(z-1)/2,at=(k,v)=>`translateY(${v}px) scale(${k})`,soft='cubic-bezier(.45,0,.25,1)';
+  img.animate([{transform:at(1,0),easing:soft},{transform:at(1,0),offset:.12,easing:soft},{transform:at(z,y*.8),offset:.26,easing:'cubic-bezier(.3,.1,.7,.9)'},{transform:at(z,-y*.9),offset:.8,easing:soft},{transform:at(1,0),offset:.92},{transform:at(1,0)}],{duration:ms,fill:'both'})}
 /** How a picture of this shape lies in the pop-up. */
-function shape(box,w,h,words){box.classList.toggle('tall',!!words&&h>w*.95);box.classList.toggle('full',w>=h*1.45);box.classList.toggle('words',!!words);
+function shape(box,w,h,words){box.classList.toggle('tall',!!words&&h>w*.95);box.classList.toggle('full',w>=h*1.45);box.classList.toggle('words',!!words);box.classList.toggle('free',!words&&w<h*1.45);
   const what=box.children[1];const tall=box.classList.contains('tall');what.style.fontSize='';if(!words)return;
   // No word breaks while a smaller size can hold it whole.
   what.style.overflowWrap='normal';const wide=()=>what.scrollWidth>what.clientWidth+1;
@@ -376,13 +387,13 @@ const caption=t=>/^((🖼|📹)\s*)?(Photo|Sticker|Video)?$/u.test(t)?'':t.repla
 /** The line along the bottom, and the end of the alert with it. */
 function run(ms){const left=$('alert').children[2];left.style.animation='none';void left.offsetWidth;left.style.animation=`left ${ms}ms linear forwards`;clearTimeout(ending);ending=setTimeout(nextAlert,ms)}
 function open(a,same){
-  const moving=/^video-/.test(a.photo||'');if(moving&&reel&&reel.name===a.photo)return;
+  const ms=Math.min(queue.length?15000:30000,a.ms||30000),moving=/^video-/.test(a.photo||'');if(moving&&reel&&reel.name===a.photo)return;
   unroll();
-  const box=$('alert'),[who,what]=box.children;box.classList.remove('tall','full','words');who.textContent=a.who;what.textContent=tie(a.what);what.style.overflowWrap='';
+  const box=$('alert'),[who,what]=box.children;box.classList.remove('tall','full','words','free');box.querySelectorAll(':scope>img').forEach(i=>i.remove());who.textContent=a.who;what.textContent=tie(a.what);what.style.overflowWrap='';
   what.className='what';if(!same)box.className='on wink';box.style.setProperty('--glow',a.glow);
   box.classList.toggle('photo',!!a.photo&&!moving);if(a.photo&&!moving){box.style.setProperty('--pic',`url("${pic(a.photo)}")`);what.style.fontSize='';what.textContent=tie(gist(a));
-    const look=new Image();look.onload=()=>{if(showing&&showing.id===a.id)shape(box,look.naturalWidth,look.naturalHeight,what.textContent)};look.src=pic(a.photo)}
-  else fit(what,box,120,120);const ms=Math.min(queue.length?15000:30000,a.ms||30000);showing={id:a.id,at:Date.now()};
+    const look=new Image();look.onload=()=>{if(showing&&showing.id===a.id){shape(box,look.naturalWidth,look.naturalHeight,what.textContent);if(box.classList.contains('free')){box.append(look);stroll(look,ms)}}};look.src=pic(a.photo)}
+  else fit(what,box,120,120);showing={id:a.id,at:Date.now()};
   if(!same){chime(a.glow===GLOW.bad);calm=setTimeout(()=>box.classList.remove('wink'),10000)}
   run(ms);if(moving)roll(a);
 }
@@ -534,7 +545,7 @@ function playPause(){try{music.toggle()}catch(e){console.warn('music',e)}[400,15
 function appRows(){
   const loud=a=>a.versions&&a.versions.some(v=>['wait','bad','calm'].includes((STATES[v.state]||[])[1])||v.state.startsWith('PENDING'))||fromMail(a).length||a.released&&Date.now()-Date.parse(a.released)<864e5;
   return apps.filter(loud).map(appRow)}
-const rowKey=r=>r.className.replace(/ (busy|on|off|shot|wide|alone|veil|dim)\b/g,'')+'|'+((r.querySelector('.main')||r).children[1]||r).textContent;
+const rowKey=r=>r.className.replace(/ (busy|on|off|shot|wide|alone|own|upright|veil|dim)\b/g,'')+'|'+((r.querySelector('.main')||r).children[1]||r).textContent;
 /** The cards lie on one another and take turns. A changed list keeps the card on the screen; a new message comes first. */
 function build(top){
   if(!apps.length||!fed||held&&!top)return;
@@ -559,7 +570,7 @@ function grow(row){
   // A long name on top gives way a little before it is cut.
   const head=row.querySelector('.head');if(head)for(const h of [38,35,32,29,26]){row.style.setProperty('--h',h+'px');if(head.scrollWidth<=head.clientWidth+1)break;if(h===26)row.style.setProperty('--h','32px')}
   // A name that runs over the bright part of a picture gets a darker strip below it.
-  if(head)row.classList.toggle('veil',row.classList.contains('shot')&&head.offsetLeft+Math.min(head.scrollWidth,head.clientWidth)>row.clientWidth*.6);
+  if(head)row.classList.toggle('veil',row.classList.contains('shot')&&!row.classList.contains('upright')&&head.offsetLeft+Math.min(head.scrollWidth,head.clientWidth)>row.clientWidth*.6);
   if(text){
     // Plain words: from 32 to 88 pixels; what is too long even at 32 is shown at 36 and ends with dots on the last line that fits.
     const set=(name,v)=>text.style.setProperty(name,v,'important'),font=i=>set('font-size',32+i*2+'px'),wide=()=>text.scrollWidth>text.clientWidth+1;
