@@ -521,6 +521,9 @@ const flip=d=>{const all=[...$('track').children];deal(all.findIndex(r=>r.classL
 /** Under an alert or a full page, at night and in an empty room no card goes by unseen. */
 const covered=()=>showing||held||/night|empty/.test(document.body.className)||$('pause').classList.contains('on')||$('week').classList.contains('on');
 function wait(row){clearTimeout(turning);turning=setTimeout(function go(){if(covered())turning=setTimeout(go,3000);else flip(1)},Math.min(18,10+row.textContent.length/25)*1000)}
+/** The place changes when the screen turns at the start, and when the dots or the line below appear: what was measured is measured again. */
+new ResizeObserver(()=>{if(wx)curve()}).observe($('stage'));
+new ResizeObserver(()=>{const row=$('track').querySelector('.on');if(row)grow(row)}).observe($('feed'));
 /** A swipe up or left brings the next card, down or right the one before. */
 $('feed').addEventListener('pointerdown',e=>{held=true;press={x:e.clientX,y:e.clientY,diary:!!e.target.closest('.diary'),tune:!!e.target.closest('.tune')};$('feed').setPointerCapture(e.pointerId)});
 const lift=e=>{
