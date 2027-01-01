@@ -6,9 +6,10 @@
 body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;overflow:hidden;-webkit-user-select:none}
 #panel{height:100vh;padding:20px 44px 18px 52px;display:grid;grid-template-columns:260px 1fr;grid-template-rows:100%;gap:0 40px;transition:transform 2s}
 /* Behind the left side: the weather that is coming, faint enough to read over. */
-#air{position:absolute;left:-14px;top:-14px;bottom:-14px;width:372px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 55%,transparent),linear-gradient(#000 45%,#0008);-webkit-mask-composite:source-in;mask-composite:intersect}
+#air{position:absolute;left:-14px;top:-14px;bottom:-14px;width:372px;overflow:hidden}/* Shade on top instead of a mask: a mask made the phone draw all of it anew for every frame. */
+#air:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 50%,#000 98%),linear-gradient(transparent 45%,#0008)}
 #air>div{position:absolute;inset:0;animation:come 3s ease-out both}#air i{position:absolute;display:block}
-@keyframes come{from{opacity:0}}@keyframes fall{to{transform:translate(-120px,480px)}}@keyframes float{to{transform:translate(70px,0)}}@keyframes blow{to{transform:translate(360px,0)}}@keyframes sway{to{transform:translate(0,240px)}}@keyframes breath{to{opacity:.55;transform:scale(1.12)}}@keyframes flash{0%,91%,94%,100%{opacity:0}92%,95%{opacity:.5}}
+@keyframes come{from{opacity:0}}@keyframes fall{to{transform:translate(-120px,480px)}}@keyframes blow{to{transform:translate(360px,0)}}@keyframes sway{to{transform:translate(0,240px)}}@keyframes flash{0%,91%,94%,100%{opacity:0}92%,95%{opacity:.5}}
 body.empty #air *,body.night #air *{animation-play-state:paused}
 #left{position:relative;display:flex;flex-direction:column;min-height:0;min-width:0}
 #top{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 0}
@@ -611,19 +612,20 @@ function air(){
   const {kind,day}=ahead(),key=kind+day;if(key===airs)return;airs=key;
   const box=el('');let o='';
   const tile=(w,h,body)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`)}")`;
-  const sheet=(image,size,move,s,opacity,edge)=>`<i style='inset:${edge};background:${image} 0 0/${size};opacity:${opacity};animation:${move} ${s}s linear infinite'></i>`;
+  // Fifteen pictures a second are enough for drops, and cost the phone half as much.
+  const sheet=(image,size,move,s,opacity,edge)=>`<i style='inset:${edge};background:${image} 0 0/${size};opacity:${opacity};animation:${move} ${s}s steps(${Math.round(s*15)}) infinite'></i>`;
   const glow=(x,y,r,c,extra='')=>`<i style="left:${x-r}px;top:${y-r}px;width:${2*r}px;height:${2*r}px;background:radial-gradient(closest-side,${c},transparent);${extra}"></i>`;
   const wash=(a,b)=>`<i style="inset:0;background:linear-gradient(${a},${b})"></i>`;
   const drops=(n,w,l)=>tile(120,160,[...Array(n)].map((_,i)=>{const x=(i*47+13)%120,y=(i*61+9)%130;return`<path d="M${x} ${y}l${-l/4} ${l}" stroke="#8cc4f5" stroke-width="${w}" stroke-linecap="round"/>`}).join(''));
   const dots=(n,r,c)=>tile(180,240,[...Array(n)].map((_,i)=>`<circle cx="${(i*71+17)%172+4}" cy="${(i*97+23)%232+4}" r="${r*(.6+(i%3)*.3)}" fill="${c}"/>`).join(''));
-  const clouds=c=>glow(70,70,150,c,'animation:float 46s ease-in-out infinite alternate')+glow(250,150,170,c,'animation:float 64s ease-in-out infinite alternate-reverse');
-  const stars=n=>`<i style='inset:0;background:${dots(n,1.5,'#f2e6d3')} 0 0/180px 240px;opacity:.5;animation:breath 7s ease-in-out infinite alternate'></i>`;
+  const clouds=c=>glow(70,70,150,c)+glow(250,150,170,c);
+  const stars=n=>`<i style='inset:0;background:${dots(n,1.5,'#f2e6d3')} 0 0/180px 240px;opacity:.5'></i>`;
   if(kind==='rain'||kind==='storm')o=wash(kind==='storm'?'#4a3d7a99':'#245d9c99','#10335a55')+sheet(drops(7,2.5,26),'120px 160px','fall',2.6,.5,'-480px -120px 0 0')+sheet(drops(5,1.6,16),'120px 160px','fall',4.2,.35,'-480px -120px 0 0')+(kind==='storm'?`<i style="inset:0;background:#b9a8ff;opacity:0;animation:flash 11s linear infinite"></i>`:'');
   else if(kind==='snow')o=wash('#6f8fb577','#33485f44')+sheet(dots(9,3,'#eaf3fb'),'180px 240px','sway',14,.6,'-240px 0 0 0')+sheet(dots(8,1.8,'#eaf3fb'),'180px 240px','sway',23,.45,'-240px 0 0 0');
   else if(kind==='wind')o=wash(day?'#4f7f8a66':'#2c4a6a66','#1a2c3a33')+sheet(tile(360,200,'<path d="M10 40h120M180 90h150M60 150h90" stroke="#cfe3ea" stroke-width="3" stroke-linecap="round"/>'),'360px 200px','blow',7,.3,'0 0 0 -360px')+sheet(tile(360,140,'<path d="M40 30h70M220 100h100" stroke="#cfe3ea" stroke-width="2" stroke-linecap="round"/>'),'360px 140px','blow',12,.25,'0 0 0 -360px');
-  else if(kind==='fog')o=wash('#8b8a8666','#4b4a4844')+[40,150,260].map((y,i)=>glow(120+i*50,y+40,190,'#c9c4ba33',`animation:float ${40+i*13}s ease-in-out infinite alternate`)).join('');
+  else if(kind==='fog')o=wash('#8b8a8666','#4b4a4844')+[40,150,260].map((y,i)=>glow(120+i*50,y+40,190,'#c9c4ba33')).join('');
   else if(kind==='cloud')o=wash(day?'#5c6b7d66':'#2b3a5466','#1e263033')+clouds(day?'#a9b7c64d':'#7186a640');
-  else if(day)o=wash('#8a5a1f66','#3a250c22')+glow(290,10,300,'#f0b2609c','animation:breath 9s ease-in-out infinite alternate')+glow(300,10,130,'#ffd58a66')+(kind==='partly'?clouds('#a9b7c640'):'');
+  else if(day)o=wash('#8a5a1f66','#3a250c22')+glow(290,10,300,'#f0b2609c')+glow(300,10,130,'#ffd58a66')+(kind==='partly'?clouds('#a9b7c640'):'');
   else o=wash('#24386f99','#0e173033')+stars(kind==='partly'?7:12)+glow(310,20,150,'#a9bcf040')+(kind==='partly'?clouds('#7186a640'):'');
   box.innerHTML=o;$('air').replaceChildren(box);
 }
