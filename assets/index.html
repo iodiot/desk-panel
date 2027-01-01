@@ -130,6 +130,7 @@ body.night #night{display:flex}
 #track .watch .genre{font-size:32px;line-height:1.2;margin-top:12px;color:var(--soft)}#track .watch .main>div:nth-child(2){font-weight:600}
 #track .shot.watch>img{object-position:50% 20%}#track .shot .genre{max-width:60%}
 #track .item .main>div:nth-child(2),#track .genre div,#alert.tall .what{text-wrap:balance}
+#track .mac.waits .main>div:nth-child(2){white-space:pre-line}#track .review.lines .main>div:nth-child(2)>div>div:first-child{width:auto}#track .review.lines .main>div:nth-child(2)>div>div:last-child{white-space:nowrap}
 #track .app.on{visibility:visible;opacity:1;z-index:1}#track .app.off{visibility:visible;opacity:1}
 #week{position:fixed;inset:0;z-index:4;background:#000;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility .4s}#week.on{opacity:1;visibility:visible;pointer-events:auto}
 #week .sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:12px 44px;will-change:transform,opacity}#week>*:not(.sheet){z-index:2}
@@ -227,7 +228,7 @@ function pictured(row,src,large){if(!src)return row;const img=new Image();row.cl
   img.onerror=()=>{if(large&&img.src!==src){img.src=src;return}img.remove();row.classList.remove('shot','alone','wide');if(row.classList.contains('on'))grow(row)};
   img.src=large||src;row.append(img);return row}
 /** Keeps together what should not part at the end of a line: numbers, dashes, hyphens, short words with the next one. */
-function tie(t){return(t||'').replace(/(\p{Extended_Pictographic}\uFE0F?)(?=[\p{L}\p{N}])/gu,'$1 ').replace(/(\d) (?=\d{3}\b)/g,'$1\u00a0').replace(/([\p{L}\p{N}])-(?=[\p{L}\p{N}])/gu,(m,a,i,all)=>{const w=all.slice(0,i+1).match(/\S*$/)[0].length+all.slice(i+2).match(/^\S*/)[0].length;return w<=14?a+'\u2011':m}).replace(/ ([–—])(?= )/g,'\u00a0$1').replace(/(^|[\s(«"])(\p{L}{1,2}) (?=\S{1,12}(\s|$))/gu,'$1$2\u00a0').replace(/(\d) (?=(h|min|km|m|%|°|€|г|год|часов|минут)(\P{L}|$))/gu,'$1\u00a0')}
+function tie(t){return(t||'').replace(/(\p{Extended_Pictographic}\uFE0F?)\s?(?=[\p{L}\p{N}])/gu,(m,e,i,all)=>all.slice(i+m.length).match(/^\S*/)[0].length>12?e+' ':e+'\u00a0').replace(/(\d) (?=\d{3}\b)/g,'$1\u00a0').replace(/([\p{L}\p{N}])-(?=[\p{L}\p{N}])/gu,(m,a,i,all)=>{const w=all.slice(0,i+1).match(/\S*$/)[0].length+all.slice(i+2).match(/^\S*/)[0].length;return w<=14?a+'\u2011':m}).replace(/ ([–—·])(?= )/g,'\u00a0$1').replace(/ (?=\S{1,2}$)/,'\u00a0').replace(/(^|[\s(«"])(\p{L}{1,2}) (?=\S{1,7}(\s|$))/gu,'$1$2\u00a0').replace(/(\d) (?=(h|min|km|m|%|°|€|г|год|часов|минут)(\P{L}|$))/gu,'$1\u00a0')}
 /** The first sentences, or the first part of one, up to so many letters: nobody reads more from the sofa. */
 function cutTo(t,most){t=(t||'').trim();if(t.length<=most)return t;const whole=t.slice(0,most+1).match(/^.{25,}[.!?…](?=\s)/u);if(whole)return whole[0];const part=t.slice(0,most+1).match(/^.{28,}(?=[,;:]\s|\s[–—-]\s)/u);if(part)return part[0].replace(/,\s*\S{1,8}$/,'');return t.slice(0,most-3).replace(/[\s,;:–—-]+\S*$/,'').replace(/(\s+\p{L}{1,4})+$/u,'')+'…'}
 /** A message; with a picture, a video or a link the picture takes the right half, or more when there are no words. */
@@ -239,7 +240,7 @@ const macState=m=>m.busy?span(Date.now()-m.since).replace(/ 0 min$/,''):'waiting
 function macRow(m){const row=item('mac busy',m.project,m.name,macState(m));row.dataset.mac=m.id;row.querySelector('.mark').textContent='>_';return row}
 /** Sessions that wait for an answer come first and share one bright card. */
 function macRows(){const waits=mac.filter(m=>!m.busy),rows=mac.filter(m=>m.busy).map(macRow);
-  if(waits.length){const row=item('mac waits','Waiting for you',waits.slice(0,4).map(m=>m.name).join(' · '),'');row.querySelector('.mark').textContent='>_';rows.unshift(row)}return rows}
+  if(waits.length){const row=item('mac waits','Waiting for you',waits.slice(0,4).map(m=>m.name).join('\n'),'');row.querySelector('.mark').textContent='>_';rows.unshift(row)}return rows}
 /** One card for every battery the Mac can see; levels change in place. */
 function fillPower(row){row.replaceChildren(...power.slice(0,4).map(p=>{
   const e=el('cell'+(p.level<=20&&!p.charging?' low':'')),bar=el('charge'),fill=el('');fill.style.width=p.level+'%';bar.append(fill);
@@ -447,7 +448,7 @@ function item(kind,head,text,side){const row=el('app item '+kind),main=el('main'
 function eventRow(e){
   const utc=new Date(e.begin).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:e.allDay?'UTC':zone});
   const today=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:zone});
-  const row=item('event',(utc===today?'Today':utc)+(e.place?' · '+e.place.split(',')[0]:''),e.title,e.allDay?'All day':time(e.begin));return row}
+  const row=item('event',(utc===today?'Today':utc)+(e.place&&!e.title.toLowerCase().includes(e.place.split(',')[0].trim().toLowerCase())?' · '+e.place.split(',')[0]:''),e.title,e.allDay?'All day':time(e.begin));return row}
 /** Today and tomorrow one by one, the rest of the week in one card. A public holiday that has its own card, or stands in two calendars, comes once. */
 function agenda(){
   const date=e=>e.allDay?new Date(e.begin).toISOString().slice(0,10):iso(e.begin),plain=s=>s.toLowerCase().replace(/[’']/g,''),near=[iso(Date.now()),iso(Date.now()+864e5)],card=plain(holidayRows().map(r=>r.textContent).join(' '));
@@ -481,7 +482,7 @@ const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 function watchReviews(list){const id=r=>r.app+r.date+r.title;
   if(read)list.filter(r=>!read.has(id(r))&&Date.now()-Date.parse(r.date)<3*864e5).forEach(r=>announce({id:'review:'+id(r),who:r.app+' · '+stars(r.stars),what:r.title+(r.text?'. '+r.text:''),glow:r.stars>3?GLOW.good:r.stars>2?GLOW.wait:GLOW.bad}));
   if(list.length||read)read=new Set([...(read||[]),...list.map(id)]);else read=new Set();reviews=list}
-const lines=(kind,head,pairs)=>{const row=item(kind+' lines',head,'',''),box=row.querySelector('.main').lastChild;pairs.forEach(([a,b])=>{const l=el('');l.append(el('',a),el('',b));box.append(l)});return row};
+const lines=(kind,head,pairs)=>{const row=item(kind+' lines',head,'',''),box=row.querySelector('.main').lastChild;pairs.forEach(([a,b])=>{const l=el('');l.append(el('',a),el('',tie(b)));box.append(l)});return row};
 function reviewRows(){
   const rated=apps.filter(a=>a.ratings>0),out=reviews.filter(r=>Date.now()-Date.parse(r.date)<30*864e5).slice(0,3).map(r=>item('review',r.app+(r.country?' · '+r.country:''),cutTo(r.title+(r.text?'. '+r.text:''),110),stars(r.stars)));
   if(rated.length)out.push(lines('review','Ratings',rated.map(a=>['★ '+a.rating.toFixed(1),a.name+' · '+a.ratings])));return out}
@@ -515,7 +516,7 @@ function tickets(){return mail.filter(ticketed).map(m=>({m,at:moment(m)})).filte
 function ticketRow({m,at}){const near=at&&[iso(Date.now()),iso(noon(Date.now(),1))].indexOf(at.date),day=!at?when(m.time):near>=0?['Today','Tomorrow'][near]:new Date(at.date+'T12:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
   return item('ticket',m.from,m.subject.replace(/^[^:]{0,30}(tickets?|entradas?)[^:]{0,20}:\s*/i,''),day+(at&&at.hour?' '+at.hour:''))}
 function orders(){const by=new Map();mail.filter(stage).sort((a,b)=>b.time-a.time).forEach(m=>{if(!by.has(m.from))by.set(m.from,m)});
-  return [...by.values()].filter(m=>Date.now()-m.time<(stage(m)==='Delivered'?1:10)*864e5).slice(0,4).map(m=>[m.from,stage(m).toLowerCase()])}
+  return [...by.values()].filter(m=>Date.now()-m.time<(stage(m)==='Delivered'?1:10)*864e5).slice(0,4).map(m=>[/no-?reply/i.test(m.from)?'Order '+((m.subject.match(/\d{5,}/)||[''])[0].slice(-5)):m.from,stage(m).toLowerCase()])}
 function pastRow(){return pictured(item('past','This day in '+past.year,cutTo(past.text,85),''),past.image,(past.image||'').replace(/\/\d+px-/,'/960px-'))}
 /** What to watch: the title over its poster, and below it the rating and the kind of story. */
 function watchRow(p){
