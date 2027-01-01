@@ -29,10 +29,30 @@ public final class MailListener extends NotificationListenerService {
     @Override public void onListenerConnected() {
         StatusBarNotification[] active = getActiveNotifications();
         if (active != null) for (StatusBarNotification n : active) if (GMAIL.equals(n.getPackageName())) onNotificationPosted(n);
+        unopened();
         telegram();
     }
 
-    @Override public void onNotificationRemoved(StatusBarNotification n) { if (TELEGRAM.equals(n.getPackageName())) telegram(); }
+    @Override public void onNotificationRemoved(StatusBarNotification n) {
+        if (TELEGRAM.equals(n.getPackageName())) telegram();
+        else if (GMAIL.equals(n.getPackageName())) unopened();
+    }
+
+    /** Letters nobody has opened yet: Gmail takes its notification away once a letter is read, on any device. */
+    private static volatile Set<String> waiting = Collections.emptySet();
+
+    private void unopened() {
+        try {
+            StatusBarNotification[] active = getActiveNotifications();
+            Set<String> now = new HashSet<>();
+            if (active != null) for (StatusBarNotification n : active) if (GMAIL.equals(n.getPackageName()) && (n.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) == 0)
+                now.add(text(n.getNotification().extras, Notification.EXTRA_TITLE) + "\n" + text(n.getNotification().extras, Notification.EXTRA_TEXT));
+            if (now.equals(waiting)) return;
+            waiting = now;
+        } catch (Exception e) { android.util.Log.w("DeskPanel", "letters", e); return; }
+        Runnable r = onChange;
+        if (r != null) r.run();
+    }
 
     /** Unread private chats: the name, the newest message and how many there are. Kept in memory only. Groups, channels and Telegram's own codes are left out. */
     private void telegram() {
@@ -201,6 +221,7 @@ public final class MailListener extends NotificationListenerService {
         if (subject.isEmpty() || SECRET.matcher(all).find() || NOISE.matcher(all).find()) return;
         try { add(getFilesDir(), from, subject, big, n.getPostTime()); }
         catch (Exception e) { android.util.Log.w("DeskPanel", "mail", e); }
+        unopened();
         Runnable r = onChange;
         if (r != null) r.run();
     }
@@ -221,6 +242,16 @@ public final class MailListener extends NotificationListenerService {
         File tmp = new File(dir, "mail.tmp");
         Files.write(tmp.toPath(), out.toString().getBytes(StandardCharsets.UTF_8));
         tmp.renameTo(new File(dir, "mail.json"));
+    }
+
+    /** The letters for the page; those already read are marked: orders, tickets and app statuses still come from them. */
+    static String letters(File dir) {
+        try {
+            JSONArray all = new JSONArray(read(dir));
+            Set<String> now = waiting;
+            for (int i = 0; i < all.length(); i++) { JSONObject m = all.getJSONObject(i); m.put("read", !now.contains(m.optString("from") + "\n" + m.optString("subject"))); }
+            return all.toString();
+        } catch (Exception e) { return "[]"; }
     }
 
     static String read(File dir) {

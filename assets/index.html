@@ -452,7 +452,7 @@ const SAFETY=/security alert|new sign-?in|passkey|two-factor|recovery code|data 
   PERSON=/^\W*(re|rv|отв)\s*:/iu,
   PROMO=/expiring soon|free (month|trial)|try \w+ free|upgrade (now|to)|\d+ ?% (off|de descuento|dto)|black friday|cyber monday|rebajas|descuento|oferta|limited time|last chance|pinterest|webinar|is now available to test|скидк|распродаж/i;
 function letters(){const threads=new Set();
-  return mail.filter(m=>Date.now()-m.time<3*864e5&&current(m.time)&&!status(m)&&!ticketed(m)&&!stage(m)).filter(m=>{const safe=SAFETY.test(m.subject),answer=PERSON.test(m.subject);if(!safe&&!answer&&PROMO.test(m.subject))return false;
+  return mail.filter(m=>!m.read&&Date.now()-m.time<3*864e5&&current(m.time)&&!status(m)&&!ticketed(m)&&!stage(m)).filter(m=>{const safe=SAFETY.test(m.subject),answer=PERSON.test(m.subject);if(!safe&&!answer&&PROMO.test(m.subject))return false;
       const k=m.from+'|'+(safe?'':m.subject).replace(/^\W*((re|rv|fwd?|отв)\s*:\W*)+/iu,'').toLowerCase();if(threads.has(k))return false;threads.add(k);return true})
     .map(m=>({...m,rank:Date.now()-m.time<864e5?SAFETY.test(m.subject)?2:PERSON.test(m.subject)?1:0:0})).sort((a,b)=>b.rank-a.rank||b.time-a.time).map((m,i)=>i&&m.rank===2?{...m,rank:0}:m).slice(0,5)}
 const mailRow=m=>item('mail'+(m.rank===2?' safety':''),m.from,m.subject,when(m.time));

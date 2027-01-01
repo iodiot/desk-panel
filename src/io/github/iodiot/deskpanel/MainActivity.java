@@ -186,7 +186,7 @@ public final class MainActivity extends Activity {
     /** Shown over the lock screen too, so the panel stays readable after the night. */
     private void mail() {
         if (!ready) return;
-        web.evaluateJavascript("setFeed(" + JSONObject.quote(MailListener.read(getFilesDir())) + ","
+        web.evaluateJavascript("setFeed(" + JSONObject.quote(MailListener.letters(getFilesDir())) + ","
             + JSONObject.quote(Agenda.read(this).toString()) + ",false)", null);
         web.evaluateJavascript("setLive(" + JSONObject.quote(MailListener.unread) + "," + JSONObject.quote(sessions) + "," + JSONObject.quote(batteries) + ")", null);
         if (pauses != null && pauses != pausesShown) { pausesShown = pauses; web.evaluateJavascript("setPauses(" + JSONObject.quote(pauses) + ")", null); }

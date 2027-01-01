@@ -11,7 +11,7 @@ Turns a spare Android phone into a desk display: clock, weather, what to wear, a
 ![A message filling the screen](docs/alert.png)
 
 - **Left:** clock, current sky, temperature, a figure dressed for the weather, and a line for the next hours that says what changes and when. From 20:00 it is about tomorrow. A rain radar joins in when there is rain nearby.
-- **Right:** Telegram chats, public holidays, calendar, open Claude Code sessions, battery levels of the Mac and its headphones, mail, a Spanish word of the day, posts of public Telegram channels, and App Store status. One card at a time, 10 to 18 seconds each, each turning into the next. Swipe to go on or back.
+- **Right:** unread Telegram chats, public holidays, calendar, open Claude Code sessions, battery levels of the Mac and its headphones, unread mail, a Spanish word of the day, posts of public Telegram channels, and App Store status. One card at a time, 10 to 18 seconds each, each turning into the next. Swipe to go on or back.
 - **Order:** answers from people and the newest letter about safety stand near the top; advertising is left out. Today's and tomorrow's events have their own cards, the rest of the week shares one.
 - **Spotify**, if it is on the phone: a card with what is playing; a touch starts or pauses it.
 - **Cards that come and go:** the best two dry hours for padel outdoors, reviews and ratings of the apps, tickets and orders found in the mail, a reminder to stretch after two hours at the Mac without a break, and every other day something from this day in the past instead of a Spanish word.
