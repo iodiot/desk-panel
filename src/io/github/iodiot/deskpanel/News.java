@@ -15,11 +15,16 @@ final class News {
 
     /** Air raid notes: useful in an app with a siren, stale here. A longer story that mentions one stays. */
     private static final Pattern RAID = Pattern.compile("тривог|тревог|відбій|отбой|гучно|громко|вибух|взрыв|радар загроз|в укриття|в укрытие|шахед|балістик|баллистик|\\bкаб", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /** What a channel sends by itself every day: power cut schedules, exchange rates, daily counts, greetings. */
+    // On Android \w takes in Cyrillic by itself; the flag for it doesn't exist there.
+    private static final Pattern ROUTINE = Pattern.compile("(граф[іи]к\\w*|черг\\w*|очеред\\w*)[^.!?]{0,40}(в[іи]дключен|отключен|знеструмлен|обесточ)|(в[іи]дключен|отключен)\\w*[^.!?]{0,40}(граф[іи]к|за чергами|по очередям)|курс\\w* (валют|долар|доллар|євро|евро)|(загальн|орієнтовн|общие|ориентировочн)\\w* (бойов|боев)?\\w* ?(втрат|потер)|(хвилин|минут)\\w* (мовчання|молчания)|^\\W*(доброго ранку|добрий ранок|доброе утро|на добраніч|спокойной ночи|прогноз погод)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /** Three spans of hours in one post make a timetable, whatever its words are. */
+    private static final Pattern TIMETABLE = Pattern.compile("(?s)(\\d{1,2}:\\d\\d\\s*[–—-]\\s*\\d{1,2}:\\d\\d.*?){3}");
     private static final int SHORT = 45, NOTE = 160;
 
     static boolean skip(String body) {
         int letters = body.replaceAll("https?://\\S+", "").replaceAll("[^\\p{L}\\p{N} ]", "").trim().length();
-        return letters < SHORT || AD.matcher(body).find() || letters < NOTE && RAID.matcher(body).find();
+        return letters < SHORT || AD.matcher(body).find() || ROUTINE.matcher(body).find() || TIMETABLE.matcher(body).find() || letters < NOTE && RAID.matcher(body).find();
     }
 
     static JSONArray collect(File dir) {
