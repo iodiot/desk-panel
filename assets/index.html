@@ -37,10 +37,7 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 #when{position:absolute;left:14px;top:10px;font-size:15px;text-shadow:0 0 6px #000}
 #credit{position:absolute;right:12px;bottom:6px;font-size:9px;color:var(--soft)}
 #right{display:flex;flex-direction:column;min-width:0;min-height:0}
-#feed{touch-action:none;flex:1;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 40px),transparent)}
-@keyframes roll{to{transform:translateY(-50%)}}
-#track.roll{animation:roll linear infinite;will-change:transform}
-#track.hold{animation-play-state:paused}
+#feed{touch-action:none;flex:1;min-height:0;overflow:hidden}
 .item .main>div:nth-child(2){display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:34px;line-height:1.18}
 .item .main>div:first-child{font-size:22px;color:var(--soft);margin-bottom:3px}
 .app .small{font-size:21px}
@@ -56,7 +53,6 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 .mark{flex:none;font:700 23px/1 monospace;letter-spacing:-2px}.mark svg{width:27px;height:27px;display:block}.word .mark{font:28px/1 serif}
 .name{display:flex;align-items:center;gap:12px;margin-bottom:4px}.name .icon{width:46px;height:46px;border-radius:13px;font-size:26px}.head{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.side{flex:none}
 .app{display:flex;align-items:center;gap:16px;padding:18px 24px 21px;margin-bottom:12px;border-radius:28px;background:#16130f;font-size:34px}
-#track{display:flow-root}
 .app .icon{background:#0006}
 .power{background:#1d1b18;gap:26px;align-items:flex-start}.cell{flex:1;min-width:0}.cell .small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em}.level{font:56px/1.15 serif;white-space:nowrap}.power:has(.cell:nth-child(4)) .level{font-size:42px}.power:has(.cell:nth-child(4)){gap:16px}.charge{height:14px;border-radius:4px;background:#0007;margin:5px 0 7px;overflow:hidden}.charge div{height:100%;border-radius:4px;background:var(--good)}.low .charge div{background:var(--bad)}.low .level{color:var(--bad)}
 .chat{background:#10263a}.holiday{background:#33160f}.event{background:#16291a}.mac{background:#201a33}.mail{background:#2e210d}.word{background:#33142a}.news{background:#0d2a2a}.tune{background:#0f2b1a}.review{background:#33280a}.court{background:#1f2c0c}.break{background:#33160f}.ticket{background:#321430}.order{background:#2a1f14}.past{background:#1b1f38}.watch{background:#351417}.safety{background:#3a1510}
@@ -98,12 +94,17 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 #pause pre{font:1em/1.22 monospace;margin:0}#pause .k{color:#e59ac6}#pause .n{color:#e3a857}#pause .f{color:#7fc0ff}#pause .o{color:#a8c7b0}#pause .c{color:var(--soft);opacity:.7}
 #night{position:fixed;inset:0;z-index:6;background:#000;display:none;align-items:center;justify-content:center;font:800 300px/1 sans-serif;letter-spacing:-10px;font-variant-numeric:tabular-nums;color:#8a7458}
 body.night #night{display:flex}
-#empty{position:fixed;inset:0;z-index:6;background:#000;opacity:0;pointer-events:none;transition:opacity 1s}body.empty #empty{opacity:1}body.empty #track{animation-play-state:paused}
+#empty{position:fixed;inset:0;z-index:6;background:#000;opacity:0;pointer-events:none;transition:opacity 1s}body.empty #empty{opacity:1}
 /* A hairline of light around each card, brightest at the top left, in the card's own colour. */
 .app{position:relative;--edge:200,184,160;background-image:linear-gradient(165deg,rgba(var(--edge),.09),transparent 55%)}
 .app:before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:linear-gradient(150deg,rgba(var(--edge),.85),rgba(var(--edge),.28) 38%,rgba(var(--edge),.14) 70%,rgba(var(--edge),.38));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .chat{--edge:120,185,235}.holiday{--edge:235,130,105}.event{--edge:150,205,145}.mac{--edge:170,150,235}.mail{--edge:230,175,95}.word{--edge:230,150,200}.news{--edge:115,200,188}.tune{--edge:110,205,140}.review{--edge:240,200,90}.court{--edge:190,220,90}.break{--edge:235,130,105}.ticket{--edge:225,140,215}.order{--edge:215,170,120}.past{--edge:150,165,240}.watch{--edge:240,120,125}.safety{--edge:235,130,105}
 .mac.waits:before{display:none}
+/* One card at a time, in the middle and as large as fits; the next one comes up as it fades. */
+#track{position:relative;height:100%}
+#track .app{position:absolute;left:0;top:50%;width:calc(100%/var(--k,1));margin:0;transform:scale(var(--k,1)) translateY(-50%);transform-origin:0 0;opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s}
+#track .item .main>div:nth-child(2){-webkit-line-clamp:6}
+#track .app.on{opacity:1;visibility:visible;transition:opacity 1s .55s}
 #week{position:fixed;inset:0;z-index:4;background:#000;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility .4s}#week.on{opacity:1;visibility:visible;pointer-events:auto}
 #week .sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:12px 44px;will-change:transform,opacity}#week>*:not(.sheet){z-index:2}
 #week .picture{position:absolute;inset:0;z-index:-1}#week{touch-action:none}#week .picture svg{width:100%;height:100%}#week .picture text{font:25px serif;fill:var(--soft)}#week .picture .now{fill:var(--ink)}#week .picture text.now[x="44"]{font-weight:700}
@@ -478,42 +479,42 @@ function playPause(){try{music.toggle()}catch(e){console.warn('music',e)}[400,15
 function appRows(){
   const loud=a=>a.versions&&a.versions.some(v=>['wait','bad','calm'].includes((STATES[v.state]||[])[1])||v.state.startsWith('PENDING'))||fromMail(a).length||a.released&&Date.now()-Date.parse(a.released)<864e5;
   return apps.filter(loud).map(appRow)}
-const rowKey=r=>r.className.replace(' busy','')+'|'+((r.querySelector('.main')||r).children[1]||r).textContent;
-/** Two copies of the list roll up without a stop. A changed list keeps the row at the top of the screen in its place. */
+const rowKey=r=>r.className.replace(/ (busy|on)\b/g,'')+'|'+((r.querySelector('.main')||r).children[1]||r).textContent;
+/** The cards lie on one another and take turns. A changed list keeps the card on the screen; a new message comes first. */
 function build(top){
   if(!apps.length||!fed||held&&!top)return;
   const talks=chats.filter(c=>current(c.time)),posts=news.filter(n=>current(n.time)),fresh=letters(),coming=agenda(),game=court(),seats=tickets(),parcels=orders(),long=sitting();stretch=long>=120?Math.floor(long/30)/2:0;
   const key=JSON.stringify([holidays.length,tune.title,tune.artist,tune.on,stretch,game,seats,parcels,reviews,past,picks,talks,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(todayLine()),apps,posts,fresh,coming,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
-  const t=$('track'),edge=$('feed').getBoundingClientRect().top,seen=top?[]:[...t.children].map(r=>({k:rowKey(r),y:r.getBoundingClientRect()})).filter(r=>r.y.bottom>edge).map(r=>({k:r.k,y:r.y.top-edge}));
-  const rows=()=>[...talks.map(chatRow),...(tune.on==='playing'?[tuneRow()]:[]),...(stretch?[item('break','Time to stretch',about(stretch*60)+' at the Mac without a break','')]:[]),...fresh.filter(m=>m.rank).map(mailRow),...holidayRows(),...coming.soon.map(eventRow),...seats.map(ticketRow),...(coming.later.length?[laterRow(coming.later)]:[]),...(game?[courtRow(game)]:[]),...macRows(),...reviewRows(),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
+  const rows=[...talks.map(chatRow),...(tune.on==='playing'?[tuneRow()]:[]),...(stretch?[item('break','Time to stretch',about(stretch*60)+' at the Mac without a break','')]:[]),...fresh.filter(m=>m.rank).map(mailRow),...holidayRows(),...coming.soon.map(eventRow),...seats.map(ticketRow),...(coming.later.length?[laterRow(coming.later)]:[]),...(game?[courtRow(game)]:[]),...macRows(),...reviewRows(),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
     ...(tune.on==='playing'?[]:[tuneRow()]),...(parcels.length?[lines('order','Orders',parcels)]:[]),...fresh.filter(m=>!m.rank).map(mailRow),daily(),...picks.map(watchRow),...posts.map(n=>item('news',n.source,n.title,when(n.time))),...appRows()];
-  t.className='';t.replaceChildren(...rows());
-  const h=t.scrollHeight,n=t.children.length;if(h<=$('feed').clientHeight)return;
-  t.append(...rows());t.style.animationDuration=h/SPEED+'s';void t.offsetHeight;t.className='roll';
-  const start=t.getBoundingClientRect().top,now=[...t.children].slice(0,n);
-  for(const old of seen){const r=now.find(x=>rowKey(x)===old.k);if(!r)continue;
-    t.getAnimations()[0].currentTime=(((r.getBoundingClientRect().top-start-old.y)%h+h)%h)/SPEED*1000;break}
+  const t=$('track'),old=t.querySelector('.on'),key0=old&&rowKey(old),was=old?[...t.children].indexOf(old):0,same=old?rows.findIndex(r=>rowKey(r)===key0):0;
+  t.className='';t.replaceChildren(...rows);if(!rows.length)return;
+  // The same card again, without a blink; then, if need be, over to the first one.
+  deal(same<0?top?0:Math.min(was,rows.length-1):same,old&&same>=0);if(top&&same>0)deal(0);
 }
 function setFeed(m,e,isLocked){const changed=!fed;fed=true;mail=JSON.parse(m);events=JSON.parse(e);watchFeed();build(changed)}
-/** A finger moves the list both ways, with a glide; five seconds after the last touch it rolls on from there. */
-const SPEED=22;let held=false,grip=null,press=null,glide=0,resume;
-function shift(px){
-  const a=$('track').getAnimations()[0];if(!a)return;
-  const lap=a.effect.getComputedTiming().duration,t=a.currentTime,n=Math.floor(t/lap);
-  a.currentTime=n*lap+(((t-n*lap+px/SPEED*1000)%lap)+lap)%lap;
+/** As large as fits with all its words, never larger than half as much again. */
+function grow(row){
+  const room=$('feed').clientHeight,words=[...row.querySelectorAll('*')],cut=()=>words.some(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).overflow==='hidden'||e.scrollHeight>e.clientHeight+2&&getComputedStyle(e).webkitLineClamp!=='none');
+  for(let k=row.matches('.item,.power')?1.5:1.2;k>.55;k-=.1){row.style.setProperty('--k',k);if(row.offsetHeight*k<=room&&(k<1.05||!cut()))return}
 }
-function letGo(){clearTimeout(resume);resume=setTimeout(()=>{held=false;$('track').classList.remove('hold')},5000)}
-$('feed').addEventListener('pointerdown',e=>{
-  cancelAnimationFrame(glide);clearTimeout(resume);held=true;$('track').classList.add('hold');
-  grip={y:e.clientY,at:e.timeStamp,v:0};press={y:e.clientY,diary:!!e.target.closest('.diary'),tune:!!e.target.closest('.tune')};$('feed').setPointerCapture(e.pointerId)});
-$('feed').addEventListener('pointermove',e=>{
-  if(!grip)return;const d=grip.y-e.clientY,ms=Math.max(1,e.timeStamp-grip.at);if(!d)return;
-  shift(d);grip={y:e.clientY,at:e.timeStamp,v:.6*d/ms+.4*grip.v}});
+/** Ten seconds for a short card, up to eighteen for a long one. */
+let held=false,press=null,turning;
+function deal(n,still){
+  const all=[...$('track').children].filter(r=>r.classList.contains('app'));if(!all.length)return;
+  const row=all[(n%all.length+all.length)%all.length];grow(row);
+  if(still){row.style.transition='none';row.classList.add('on');void row.offsetHeight;row.style.transition=''}
+  all.forEach(r=>r.classList.toggle('on',r===row));if(!still)wait(row)}
+const flip=d=>{const all=[...$('track').children];deal(all.findIndex(r=>r.classList.contains('on'))+d)};
+/** Under an alert or a full page, at night and in an empty room no card goes by unseen. */
+const covered=()=>showing||held||/night|empty/.test(document.body.className)||$('pause').classList.contains('on')||$('week').classList.contains('on');
+function wait(row){clearTimeout(turning);turning=setTimeout(function go(){if(covered())turning=setTimeout(go,3000);else flip(1)},Math.min(18,10+row.textContent.length/25)*1000)}
+/** A swipe up or left brings the next card, down or right the one before. */
+$('feed').addEventListener('pointerdown',e=>{held=true;press={x:e.clientX,y:e.clientY,diary:!!e.target.closest('.diary'),tune:!!e.target.closest('.tune')};$('feed').setPointerCapture(e.pointerId)});
 const lift=e=>{
-  if(press&&e.type==='pointerup'&&Math.abs(e.clientY-press.y)<12){if(press.diary)week();else if(press.tune)playPause()}press=null;
-  if(!grip)return;let v=e.timeStamp-grip.at>80?0:grip.v,last=performance.now();grip=null;letGo();
-  const step=now=>{const ms=now-last;last=now;shift(v*ms);v*=Math.exp(-ms/350);if(Math.abs(v)>.02)glide=requestAnimationFrame(step);letGo()};
-  if(Math.abs(v)>.02)glide=requestAnimationFrame(step)};
+  held=false;const p=press;press=null;if(!p||e.type!=='pointerup')return;
+  const x=e.clientX-p.x,y=e.clientY-p.y,d=Math.abs(x)>Math.abs(y)?x:y;
+  if(Math.abs(d)>=30)flip(d<0?1:-1);else if(Math.abs(d)<12){if(p.diary)week();else if(p.tune)playPause()}};
 $('feed').addEventListener('pointerup',lift);$('feed').addEventListener('pointercancel',lift);
 function deck(){
   const id=cards[at];cards=[wx&&'curve',rainy&&'rain'].filter(Boolean);
