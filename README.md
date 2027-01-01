@@ -17,7 +17,7 @@ Turns a spare Android phone into a desk display: clock, weather, what to wear, a
 - **Cards that come and go:** the best two dry hours for padel outdoors, reviews and ratings of the apps, tickets and orders found in the mail, a reminder to stretch after two hours at the Mac without a break, and every other day something from this day in the past instead of a Spanish word.
 - **What to watch:** each day a series from Netflix, one from Apple TV and a film from either, all recent and well rated, with the poster and a line about the story. Nothing comes twice while there is something new.
 - **Sunday, 21:20:** one sentence that holds the week against the one before.
-- **Alerts:** a private message, an App Store decision, a finished session or an event in 15 minutes fills the screen with a soft thump: a session for 15 seconds, the rest for half a minute.
+- **Alerts:** a private message, an App Store decision, a finished session or an event in 15 minutes fills the screen with a soft thump: a session for 10 seconds, the rest for half a minute.
 - **Every hour**, from 7:00 to 21:00: a minute with a quote, a formula or a piece of code. Over a thousand are built in (`assets/stock.js`), enough for ten weeks without a repeat.
 - **Night:** the screen sleeps from 22:00 to 06:00 while the phone is charging. While the Mac is in use, and for an hour after, it shows only the time, in the faintest light.
 
