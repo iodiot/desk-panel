@@ -81,8 +81,8 @@ body.empty #air *,body.night #air *{animation-play-state:paused}
 #alert .what{font:600 64px/1.12 sans-serif;color:#fff;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden;overflow-wrap:break-word}
 /* A picture as large as fits, over its own blurred self. */
 #alert.photo:before,#alert.photo.wink:before{background:var(--pic) center/cover;filter:blur(36px) brightness(.16);inset:-60px;opacity:1;animation:none}
-#alert.photo:after{content:'';position:absolute;inset:0;background:var(--pic) center/contain no-repeat;-webkit-mask-image:linear-gradient(#0004,#0004 16%,#000 34%)}#alert.full:after{background-size:cover}
-#alert.words:after{-webkit-mask-image:linear-gradient(#0004,#0004 16%,#000 32%,#000 44%,#0004 60%)}
+#alert.photo:after{content:'';position:absolute;inset:0;background:var(--pic) center/contain no-repeat;-webkit-mask-image:linear-gradient(#0003,#0003 20%,#000 34%)}#alert.full:after{background-size:cover}
+#alert.words:after{-webkit-mask-image:linear-gradient(#0003,#0003 20%,#000 32%,#000 44%,#0003 58%)}
 #alert.tall:before,#alert.tall.wink:before{filter:blur(36px) brightness(.16)}
 /* An upright picture with words: the words large on the left, the picture over the rest. */
 #alert.tall:after{left:38%;background-size:cover;background-position:50% 55%;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 12%,#0004 30%,#000 58%)}
@@ -92,7 +92,7 @@ body.empty #air *,body.night #air *{animation-play-state:paused}
 #alert.free .who{background:#000d;box-shadow:0 0 34px 26px #000d;border-radius:30px;padding:0 6px}#alert.free>video{-webkit-mask-image:none}
 #alert>img{position:absolute;inset:0;margin:auto;height:100%;width:auto;display:block}#alert.free>img{z-index:0;will-change:transform}
 #alert.photo .who{top:24px;font-size:36px;font-weight:600}#alert.photo .what{bottom:54px;font-size:46px;-webkit-line-clamp:2}#alert.photo .what:empty{display:none}#alert.tall .who,#alert.tall .what{max-width:50%}#alert.tall .what{top:86px;bottom:auto;font-size:54px;-webkit-line-clamp:6}
-#alert>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#alert.photo>video{z-index:0}#alert.photo>video{-webkit-mask-image:linear-gradient(#0004,#0004 16%,#000 34%)}#alert.words>video{-webkit-mask-image:linear-gradient(#0004,#0004 16%,#000 32%,#000 44%,#0004 60%)}#alert.full>video{object-fit:cover}#alert.tall>video{left:38%;width:62%;object-fit:cover;object-position:50% 50%;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 12%,#0004 30%,#000 58%)}
+#alert>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#alert.photo>video{z-index:0}#alert.photo>video{-webkit-mask-image:linear-gradient(#0003,#0003 20%,#000 34%)}#alert.words>video{-webkit-mask-image:linear-gradient(#0003,#0003 20%,#000 32%,#000 44%,#0003 58%)}#alert.full>video{object-fit:cover}#alert.tall>video{left:38%;width:62%;object-fit:cover;object-position:50% 50%;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 12%,#0004 30%,#000 58%)}
 #alert .left{position:absolute;left:60px;bottom:26px;height:10px;width:calc(100% - 120px);border-radius:5px;background:#fff;opacity:.8;transform-origin:left}
 @keyframes left{to{transform:scaleX(0)}}
 #pause{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:center;padding:18px 44px;background:#000;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 1.6s}
