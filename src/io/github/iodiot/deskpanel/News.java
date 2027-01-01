@@ -46,6 +46,8 @@ final class News {
                     Matcher time = Pattern.compile("<time datetime=\"([^\"]+)\" class=\"time\"").matcher(block);
                     if (!text.find() || !time.find()) continue;
                     long at = java.time.OffsetDateTime.parse(time.group(1)).toInstant().toEpochMilli();
+                    Matcher shown = Pattern.compile("tgme_widget_message_(?:photo_wrap|video_thumb)[^>]*background-image:url\\('(https://[^']+)'").matcher(block);
+                    String image = shown.find() ? shown.group(1) : "";
                     String body = plain(text.group(1));
                     // Many channels sign each post: "Name | Send news | Subscribe".
                     int sign = body.lastIndexOf(source + " |");
@@ -54,7 +56,7 @@ final class News {
                     body = body.replaceAll("(👉\\s*)?https?://\\S+", "").trim();
                     if (skip(body)) continue;
                     if (body.isEmpty() || System.currentTimeMillis() - at > 36 * 3_600_000L) continue;
-                    posts.add(new JSONObject().put("source", source).put("channel", true).put("title", body.length() > 220 ? body.substring(0, 220) + "…" : body).put("time", at));
+                    posts.add(new JSONObject().put("source", source).put("channel", true).put("title", body.length() > 220 ? body.substring(0, 220) + "…" : body).put("time", at).put("image", image));
                 }
                 out.addAll(posts.subList(Math.max(0, posts.size() - most), posts.size()));
             } catch (Exception e) { android.util.Log.w("DeskPanel", "channel " + name, e); }

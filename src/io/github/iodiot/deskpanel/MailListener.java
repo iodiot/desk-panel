@@ -71,7 +71,7 @@ public final class MailListener extends NotificationListenerService {
                 long time = newest == null || newest.getLong("time") == 0 ? n.getPostTime() : newest.getLong("time");
                 String type = newest == null ? null : newest.getString("type");
                 android.net.Uri uri = type == null || !type.startsWith("image/") ? null : newest.getParcelable("uri");
-                String picture = uri != null ? photo(chat + "-" + time, uri) : PICTURE.matcher(last).find() ? saved(chat, time, false) : FILM.matcher(last).find() ? saved(chat, time, true) : "";
+                String picture = uri != null && !closed.contains(chat + "-" + time) ? photo(chat + "-" + time, uri) : uri != null ? saved(chat, time, false) : PICTURE.matcher(last).find() ? saved(chat, time, false) : FILM.matcher(last).find() ? saved(chat, time, true) : "";
                 java.util.regex.Matcher link = Links.LINK.matcher(last);
                 if (link.find()) {
                     // A bare address says nothing: the words around it, and what it leads to.
@@ -114,13 +114,18 @@ public final class MailListener extends NotificationListenerService {
     static final Map<String, byte[]> photos = Collections.synchronizedMap(new LinkedHashMap<String, byte[]>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, byte[]> e) { return size() > 14; }
     });
+    private final Set<String> closed = Collections.synchronizedSet(new HashSet<>());
     private final Set<String> opening = Collections.synchronizedSet(new HashSet<>());
     private final ExecutorService work = Executors.newCachedThreadPool();
     /** What Telegram writes instead of a picture it has not started to download. */
     private static final Pattern PICTURE = Pattern.compile("^(🖼|Photo$)");
     private static final Pattern FILM = Pattern.compile("^(📹|Video$)");
     /** How long after the message its picture or video may turn up in the gallery. */
-    private static final long ARRIVES = 30_000, FILM_ARRIVES = 90_000;
+    private static final long ARRIVES = 120_000, FILM_ARRIVES = 120_000;
+    /** Telegram may also save it first and tell of the message some seconds later. */
+    private static final long EARLY = 20_000;
+    /** Pictures of two chats closer than this can't be told apart. */
+    private static final long CLASH = 30_000;
     /** Larger videos would not fit in the page's memory. */
     private static final long FILM_MAX = 40_000_000;
     /** The newest picture message and the newest video message of each chat. */
@@ -136,8 +141,12 @@ public final class MailListener extends NotificationListenerService {
         if (opening.add(name)) work.execute(() -> {
             try {
                 keep(name, uri);
-            } catch (Exception e) { android.util.Log.w("DeskPanel", "photo " + e); }
-            finally { opening.remove(name); }
+            } catch (Exception e) {
+                // The gallery may still have it.
+                android.util.Log.w("DeskPanel", "photo " + e.getClass().getSimpleName());
+                closed.add(name);
+                new Handler(getMainLooper()).post(this::telegram);
+            } finally { opening.remove(name); }
         });
         return "";
     }
@@ -169,7 +178,7 @@ public final class MailListener extends NotificationListenerService {
                     boolean last = System.currentTimeMillis() > time + arrives;
                     android.net.Uri uri = inGallery(film, time, arrives);
                     // The gallery does not say whose picture it is: with two chats at once, better none than a wrong one.
-                    if (newest.entrySet().stream().anyMatch(e -> !e.getKey().equals(chat) && Math.abs(e.getValue() - time) <= arrives)) return;
+                    if (newest.entrySet().stream().anyMatch(e -> !e.getKey().equals(chat) && Math.abs(e.getValue() - time) <= CLASH)) { android.util.Log.i("DeskPanel", "two chats at once: no picture"); return; }
                     if (uri != null && film) {
                         // Shown once the file has stopped growing.
                         long size = size(uri);
@@ -206,7 +215,7 @@ public final class MailListener extends NotificationListenerService {
     private android.net.Uri inGallery(boolean film, long time, long arrives) {
         android.net.Uri all = film ? android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI : android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
         try (android.database.Cursor c = getContentResolver().query(all, new String[]{"_id"}, "relative_path LIKE '%Telegram%' AND date_added BETWEEN ? AND ?",
-                new String[]{"" + (time / 1000 - 1), "" + (time + arrives) / 1000}, "date_added DESC, _id DESC")) {
+                new String[]{"" + (time - EARLY) / 1000, "" + (time + arrives) / 1000}, "ABS(date_added - " + time / 1000 + "), _id DESC")) {
             return c != null && c.moveToFirst() ? android.content.ContentUris.withAppendedId(all, c.getLong(0)) : null;
         }
     }

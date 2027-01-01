@@ -41,9 +41,26 @@ final class Music {
             o.put("on", p == null ? "off" : playing(p) ? "playing" : "paused");
             android.media.MediaMetadata m = p == null ? null : p.getMetadata();
             if (m != null) o.put("title", text(m, android.media.MediaMetadata.METADATA_KEY_TITLE)).put("artist", text(m, android.media.MediaMetadata.METADATA_KEY_ARTIST));
+            if (m != null) o.put("art", art(m));
             if (p != null) o.put("here", p.getPlaybackInfo().getPlaybackType() != MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE);
         } catch (org.json.JSONException ignored) { }
         return o.toString();
+    }
+
+    private String artOf = "", artName = "";
+    /** The cover of what is on, by the name the page asks for. */
+    private String art(android.media.MediaMetadata m) {
+        String of = text(m, android.media.MediaMetadata.METADATA_KEY_TITLE) + "|" + text(m, android.media.MediaMetadata.METADATA_KEY_ALBUM);
+        if (of.equals(artOf) && MailListener.photos.containsKey(artName)) return artName;
+        android.graphics.Bitmap b = m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART);
+        if (b == null) b = m.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART);
+        if (b == null) return "";
+        java.io.ByteArrayOutputStream jpeg = new java.io.ByteArrayOutputStream();
+        b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, jpeg);
+        artOf = of;
+        artName = "art-" + Integer.toHexString(of.hashCode());
+        MailListener.photos.put(artName, jpeg.toByteArray());
+        return artName;
     }
 
     private static String text(android.media.MediaMetadata m, String key) { String s = m.getString(key); return s == null ? "" : s; }

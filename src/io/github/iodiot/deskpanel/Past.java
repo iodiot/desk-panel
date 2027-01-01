@@ -27,15 +27,25 @@ final class Past {
                 int top = 0;
                 for (int i = 0; i < all.length(); i++) {
                     String text = all.getJSONObject(i).getString("text").replaceAll("\\s*\\([^)]*pictured[^)]*\\)", "").trim();
-                    if (GRIM.matcher(text).find() || text.length() > 190) continue;
+                    if (GRIM.matcher(text).find() || text.length() > 130) continue;
                     int score = 0;
                     for (java.util.regex.Matcher m = LIKED.matcher(text); m.find(); ) score++;
-                    if (score > top) { top = score; best = new JSONObject().put("date", day.toString()).put("year", all.getJSONObject(i).getInt("year")).put("text", text); }
+                    if (score > top) { top = score; best = new JSONObject().put("date", day.toString()).put("year", all.getJSONObject(i).getInt("year")).put("text", text).put("image", image(all.getJSONObject(i).optJSONArray("pages"))); }
                 }
                 if (best != null) break;
             }
             if (best != null) Files.write(f.toPath(), best.toString().getBytes(StandardCharsets.UTF_8));
             return best;
         } catch (Exception e) { android.util.Log.w("DeskPanel", "past " + e); return null; }
+    }
+
+    /** A picture of what the event is about, if its articles have one. */
+    private static String image(JSONArray pages) {
+        for (int i = 0; pages != null && i < pages.length(); i++) {
+            JSONObject t = pages.optJSONObject(i) == null ? null : pages.optJSONObject(i).optJSONObject("thumbnail");
+            // Flags, maps and emblems say little.
+            if (t != null && !t.optString("source").toLowerCase().contains(".svg")) return t.optString("source");
+        }
+        return "";
     }
 }

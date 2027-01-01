@@ -49,7 +49,7 @@ body.empty #air *,body.night #air *{animation-play-state:paused}
 .app .small{font-size:21px}
 .tune .mark{color:#5fcf86}.review .mark,.review .side{color:#f0c85a}.court .mark{color:#c5e05a}.break .mark{color:#f08a6c}.ticket .mark{color:#e08cd7}.order .mark{color:#d7aa78}.past .mark{color:#96a5f0}.safety .mark{color:#f08a6c}
 .lines .main>div:nth-child(2){display:block!important;-webkit-line-clamp:none}.lines .main>div:nth-child(2)>div{display:flex;gap:14px;font-size:29px;line-height:1.3}.order .main>div:nth-child(2)>div>div:first-child{width:auto!important;max-width:55%;overflow:hidden;text-overflow:ellipsis;color:var(--ink)!important}.order .main>div:nth-child(2)>div>div:last-child{color:var(--soft)}.past .main>div:nth-child(2){font-size:29px!important;-webkit-line-clamp:6!important}.lines .main>div:nth-child(2)>div>div:first-child{flex:none;width:112px;white-space:nowrap;color:var(--soft)}.lines .main>div:nth-child(2)>div>div:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.watch .mark,.watch .side{color:#f2868a}.watch .main>div:nth-child(2){display:flex!important;gap:18px;align-items:center;margin-top:8px}.watch img{flex:none;width:112px;height:160px;object-fit:cover;border-radius:12px;background:#0006}.watch .main>div:nth-child(2)>div{min-width:0;overflow-wrap:anywhere}.watch .main .small{font-size:25px;line-height:1.2;margin-top:6px;white-space:normal}.watch .main .plot{margin-top:12px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.watch .mark,.watch .side{color:#f2868a}
 .word .main .small{font-size:26px;line-height:1.2;margin-top:6px}
 .holiday .mark{color:var(--bad)}.chat .mark{color:var(--rain)}.word .mark{color:#e59ac6}.mac .mark{color:#b3a0e6}.mac.waits{box-shadow:inset 0 0 0 3px var(--wait);background:#2b2140}.mac.waits .mark{color:var(--wait)}.mac.waits .main>div:first-child{color:var(--wait);font-weight:600}
 .icon svg{width:62%;height:62%}
@@ -80,15 +80,15 @@ body.empty #air *,body.night #air *{animation-play-state:paused}
 #alert .who{font:34px sans-serif;color:var(--ink);opacity:.85;margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #alert .what{font:600 64px/1.12 sans-serif;color:#fff;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden;overflow-wrap:break-word}
 /* A picture as large as fits, over its own blurred self. */
-#alert.photo:before,#alert.photo.wink:before{background:var(--pic) center/cover;filter:blur(36px) brightness(.45);inset:-60px;opacity:1;animation:none}
-#alert.photo:after{content:'';position:absolute;inset:0;background:var(--pic) center/contain no-repeat}#alert.full:after{background-size:cover}
-#alert.full.words:after{-webkit-mask-image:linear-gradient(#000 45%,#0005)}
-#alert.tall:before,#alert.tall.wink:before{filter:blur(36px) brightness(.28)}
+#alert.photo:before,#alert.photo.wink:before{background:var(--pic) center/cover;filter:blur(36px) brightness(.16);inset:-60px;opacity:1;animation:none}
+#alert.photo:after{content:'';position:absolute;inset:0;background:var(--pic) center/contain no-repeat;-webkit-mask-image:linear-gradient(#0004,#0004 16%,#000 34%)}#alert.full:after{background-size:cover}
+#alert.words:after{-webkit-mask-image:linear-gradient(#0004,#0004 16%,#000 32%,#000 44%,#0004 60%)}
+#alert.tall:before,#alert.tall.wink:before{filter:blur(36px) brightness(.16)}
 /* An upright picture with words: the words large on the left, the picture over the rest. */
-#alert.tall:after{left:38%;background-size:cover;background-position:50% 55%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%)}
+#alert.tall:after{left:38%;background-size:cover;background-position:50% 55%;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 12%,#0004 30%,#000 58%)}
 #alert.photo{overflow:hidden}#alert.photo>*{z-index:1}#alert.photo .who,#alert.photo .what{position:absolute;left:44px;margin:0;opacity:1;max-width:calc(100% - 88px);text-shadow:0 0 16px #000,0 0 6px #000}
 #alert.photo .who{top:24px;font-size:36px;font-weight:600}#alert.photo .what{bottom:54px;font-size:46px;-webkit-line-clamp:2}#alert.photo .what:empty{display:none}#alert.tall .who,#alert.tall .what{max-width:50%}#alert.tall .what{top:86px;bottom:auto;font-size:54px;-webkit-line-clamp:6}
-#alert>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#alert.photo>video{z-index:0}#alert.full>video{object-fit:cover}#alert.tall>video{left:38%;width:62%;object-fit:cover;object-position:50% 50%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%)}
+#alert>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#alert.photo>video{z-index:0}#alert.photo>video{-webkit-mask-image:linear-gradient(#0004,#0004 16%,#000 34%)}#alert.words>video{-webkit-mask-image:linear-gradient(#0004,#0004 16%,#000 32%,#000 44%,#0004 60%)}#alert.full>video{object-fit:cover}#alert.tall>video{left:38%;width:62%;object-fit:cover;object-position:50% 50%;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 12%,#0004 30%,#000 58%)}
 #alert .left{position:absolute;left:60px;bottom:26px;height:10px;width:calc(100% - 120px);border-radius:5px;background:#fff;opacity:.8;transform-origin:left}
 @keyframes left{to{transform:scaleX(0)}}
 #pause{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:center;padding:18px 44px;background:#000;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 1.6s}
@@ -112,7 +112,7 @@ body.night #night{display:flex}
 .mac.waits:before{display:none}
 /* One card at a time over the whole right side, its words as large as fit; it turns into the next one. */
 #track{position:relative;height:100%}
-#track .app{position:absolute;left:0;top:0;width:calc(100%/var(--k,1));height:calc(100%/var(--k,1));margin:0;padding:calc(20px/var(--k,1)) calc(32px/var(--k,1)) calc(10px/var(--k,1));border-radius:calc(34px/var(--k,1));transform:scale(var(--k,1));transform-origin:0 0;visibility:hidden;overflow:hidden}
+#track .app{position:absolute;left:0;top:0;width:calc(100%/var(--k,1));height:calc(100%/var(--k,1));margin:0;padding:calc(20px/var(--k,1)) calc(32px/var(--k,1)) calc(10px/var(--k,1));border-radius:calc(34px/var(--k,1));transform:scale(var(--k,1));transform-origin:0 0;visibility:hidden;opacity:0;overflow:hidden}
 /* The line on top, who and when, stays in its place and size on every card; all the rest belongs to the words. */
 #track .item .head{color:var(--ink);font-weight:500}#track .item.mac.waits .head{color:inherit;font-weight:600}
 #track .item .main>div:first-child{font-size:calc(var(--h,38px)/var(--k,1));gap:calc(12px/var(--k,1));line-height:1.2;margin-bottom:calc(6px/var(--k,1))}#track .item .main>div:first-child>*{font-size:inherit}#track .item .mark{font-size:calc(var(--h,38px)/var(--k,1))}#track .item .mark svg{width:calc(48px/var(--k,1));height:calc(48px/var(--k,1))}
@@ -123,9 +123,13 @@ body.night #night{display:flex}
 #track .app:before{display:block;padding:calc(3px/var(--k,1));background:radial-gradient(100% 100% at 0 0,rgba(var(--edge),1),rgba(var(--edge),.75) 35%,rgba(var(--edge),.25) 70%,transparent 96%)}
 #track .mac.waits{--edge:227,168,87}#track .diary{align-content:start;--under:#0d0c0a}#track .charge{background:#ffffff24}#track .app:not(.item,.power,.diary){justify-content:flex-start}
 /* A message with a picture is laid out like a film poster: the picture over most of the card, the words large on the dark side of it. */
-#track .shot>img{position:absolute;right:0;top:0;width:74%;height:100%;object-fit:cover;object-position:50% 42%;-webkit-mask-image:linear-gradient(90deg,transparent 4%,#0006 26%,#000 54%,#000 90%,#0006),linear-gradient(#000 78%,#0003);-webkit-mask-composite:source-in;mask-composite:intersect}#track .shot.wide>img{width:100%;-webkit-mask-image:linear-gradient(90deg,#0002,#0005 38%,#000 72%,#000 92%,#0006),linear-gradient(#000 78%,#0003)}#track .shot.alone>img{width:100%;-webkit-mask-image:linear-gradient(90deg,#000 92%,#0006),linear-gradient(#000a,#000 30%,#000 78%,#0003)}
-#track .shot:before{z-index:1}#track .shot .main{z-index:1}#track .shot .side{display:none}#track .shot .main>div{text-shadow:0 0 14px #000,0 0 5px #000a}#track .shot .main>div:nth-child(2){max-width:62%;font-weight:500}
-#track .app.on{visibility:visible;z-index:1}#track .app.off{visibility:visible}
+/* Under the words only a quarter of the picture's light is left: they can be read even over a white one. */
+#track .shot>img{position:absolute;right:0;top:0;width:78%;height:100%;object-fit:cover;object-position:50% 42%;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 30%,#0004 50%,#000 82%,#000 92%,#0006),linear-gradient(#000 80%,#0003);-webkit-mask-composite:source-in;mask-composite:intersect}#track .shot.wide>img{width:100%;-webkit-mask-image:linear-gradient(90deg,#0003,#0004 30%,#0004 60%,#000 86%,#000 93%,#0006),linear-gradient(#000 80%,#0003)}#track .shot.alone>img{width:100%;-webkit-mask-image:linear-gradient(90deg,#000 92%,#0006),linear-gradient(#0004,#0004 17%,#000 40%,#000 80%,#0003)}
+#track .shot{background:radial-gradient(100% 100% at 0 0,rgba(var(--edge),.14),rgba(var(--edge),.07) 40%,transparent 80%)}
+#track .shot:before{z-index:1}#track .shot .main{z-index:1}#track .shot .side{display:none}#track .shot .main>div{text-shadow:0 0 14px #000,0 0 5px #000a}#track .shot .genre{color:var(--ink)}#track .shot .main>div:nth-child(2){max-width:62%;font-weight:500}
+#track .watch .genre{font-size:32px;line-height:1.2;margin-top:12px;color:var(--soft)}#track .watch .main>div:nth-child(2){font-weight:600}
+#track .shot.watch>img{object-position:50% 20%}#track .shot .genre{max-width:60%}
+#track .app.on{visibility:visible;opacity:1;z-index:1}#track .app.off{visibility:visible;opacity:1}
 #week{position:fixed;inset:0;z-index:4;background:#000;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility .4s}#week.on{opacity:1;visibility:visible;pointer-events:auto}
 #week .sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:12px 44px;will-change:transform,opacity}#week>*:not(.sheet){z-index:2}
 #week .picture{position:absolute;inset:0;z-index:-1}#week{touch-action:none}#week .picture svg{width:100%;height:100%}#week .picture text{font:25px serif;fill:var(--soft)}#week .picture .now{fill:var(--ink)}#week .picture text.now[x="44"]{font-weight:700}
@@ -189,7 +193,7 @@ function render(json,fresh){
 function appRow(a){
   const row=el('app'),icon=el('icon',a.name[0]);
   if(a.icon){const i=new Image();i.onload=()=>icon.replaceChildren(i);i.src=a.icon}
-  const main=el('main');const name=el('name');name.append(icon,el('',a.name));main.append(name,el('small',a.live?a.live+' since '+day(a.released)+(a.ratings?` · ★ ${a.rating.toFixed(1)} (${a.ratings})`:''):'Not on the US store yet'));
+  const main=el('main');const name=el('name');name.append(icon,el('',a.name));main.append(name);if(!a.versions&&!fromMail(a).length)main.append(el('small',a.live?a.live+' since '+day(a.released)+(a.ratings?` · ★ ${a.rating.toFixed(1)} (${a.ratings})`:''):'Not on the US store yet'));
   const states=el('states'),told=fromMail(a);
   if(a.versions)a.versions.forEach(v=>{const s=STATES[v.state]||[v.state.toLowerCase().replaceAll('_',' '),'none'];
     states.append(el(s[1],s[0]),el('small',(PLATFORMS[v.platform]||v.platform)+' '+v.version))});
@@ -214,12 +218,19 @@ function holidayRows(){
     const d=new Date(h.date+'T12:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});
     const row=item('holiday',(['Today','Tomorrow'][n]||'In '+n+' days')+', '+d,(HOLIDAYS[h.name]||h.name)+'. Most shops are closed'+(n===1?', buy food today':''),'');return row}))}
 function wordRow(){const w=WORDS[Math.floor(Date.parse(iso(Date.now()))/864e5)%WORDS.length];
-  const row=item('word','Word of the day',w[0]+': '+w[1],'');row.firstChild.append(el('small',w[2]+' '+w[3]));row.querySelector('.mark').textContent='Ñ';return row}
+  const row=item('word','Word of the day',w[0]+': '+w[1],'');row.querySelector('.mark').textContent='Ñ';return row}
+/** The picture under the words of a card, like a film poster. The large one first, the plain one if there is no larger. */
+function pictured(row,src,large){if(!src)return row;const img=new Image();row.classList.add('shot');
+  // A tiny preview would only be a blur.
+  img.onload=()=>img.naturalWidth<240?img.onerror():row.classList.toggle('wide',img.naturalWidth>img.naturalHeight*1.2);
+  img.onerror=()=>{if(large&&img.src!==src){img.src=src;return}img.remove();row.classList.remove('shot','alone','wide');if(row.classList.contains('on'))grow(row)};
+  img.src=large||src;row.append(img);return row}
+/** The first sentences, or the first part of one, up to so many letters: nobody reads more from the sofa. */
+function cutTo(t,most){t=(t||'').trim();if(t.length<=most)return t;const whole=t.slice(0,most+1).match(/^.{25,}[.!?…](?=\s)/u);if(whole)return whole[0];const part=t.slice(0,most+1).match(/^.{28,}(?=[,;:]\s|\s[–—-]\s)/u);return part?part[0]:t.slice(0,most-3).replace(/[\s,;:–—-]+\S*$/,'')+'…'}
 /** A message; with a picture, a video or a link the picture takes the right half, or more when there are no words. */
 function chatRow(t){
   const words=t.photo?gist(t):t.text||'New message',row=item('chat'+(t.photo?words?' shot':' shot alone':''),t.name+(t.count>1?` · ${t.count} new`:''),words,when(t.time));
-  if(t.photo){const img=new Image();img.onerror=()=>{img.remove();row.classList.remove('shot','alone')};img.onload=()=>row.classList.toggle('wide',img.naturalWidth>img.naturalHeight*1.2);img.src=pic((/^video-/.test(t.photo)?'poster-':'')+t.photo);row.append(img)}
-  return row}
+  return t.photo?pictured(row,pic((/^video-/.test(t.photo)?'poster-':'')+t.photo)):row}
 const span=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'under a minute':m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
 const macState=m=>m.busy?span(Date.now()-m.since):'waiting for you';
 function macRow(m){const row=item('mac busy',m.project,m.name,macState(m));row.dataset.mac=m.id;row.querySelector('.mark').textContent='>_';return row}
@@ -349,8 +360,7 @@ async function roll(a){
 let pic=name=>'https://photo.panel/'+encodeURIComponent(name);
 /** What a picture needs beside it. A person's own words stay whole; of a page's title the first sentences do, without tags and credits. */
 function gist(m){let t=caption(m.text||m.what||'').replace(/\s*(подписал\p{L}*|подпишись|подписывайся|підпишись|підписуйся)\s+(на\s+)?(нас|канал)\p{P}*\s*$/iu,'');if(!/^link-/.test(m.photo||''))return t;
-  t=t.replace(/(^|\s)[#@][\p{L}\p{N}_.]+/gu,' ').replace(/\s+/g,' ').replace(/\s*(cr[ée]dits?|photo|video|via|by|фото|видео)\s*:?\s*$/i,'').trim();if(t.length<=62)return t;
-  const whole=t.slice(0,64).match(/^.{25,}[.!?…](?=\s)/u);return whole?whole[0]:t.slice(0,58).replace(/\s+\S*$/,'')+'…'}
+  t=t.replace(/(^|\s)[#@][\p{L}\p{N}_.]+/gu,' ').replace(/\s+/g,' ').replace(/\s*(cr[ée]dits?|photo|video|via|by|фото|видео)\s*:?\s*$/i,'').trim();return cutTo(t,62)}
 /** How a picture of this shape lies in the pop-up. */
 function shape(box,w,h,words){box.classList.toggle('tall',!!words&&h>w*.95);box.classList.toggle('full',w>=h*1.45);box.classList.toggle('words',!!words);
   const what=box.children[1];what.style.fontSize='';if(box.classList.contains('tall'))for(let z=60;z>=34;z-=2){what.style.fontSize=z+'px';if(what.scrollWidth<=what.clientWidth+1&&what.scrollHeight<=Math.min(what.clientHeight+2,272))break}}
@@ -466,7 +476,7 @@ function watchReviews(list){const id=r=>r.app+r.date+r.title;
   if(list.length||read)read=new Set([...(read||[]),...list.map(id)]);else read=new Set();reviews=list}
 const lines=(kind,head,pairs)=>{const row=item(kind+' lines',head,'',''),box=row.querySelector('.main').lastChild;pairs.forEach(([a,b])=>{const l=el('');l.append(el('',a),el('',b));box.append(l)});return row};
 function reviewRows(){
-  const rated=apps.filter(a=>a.ratings>0),out=reviews.filter(r=>Date.now()-Date.parse(r.date)<30*864e5).slice(0,3).map(r=>item('review',r.app+(r.country?' · '+r.country:''),r.title+(r.text?'. '+r.text:''),stars(r.stars)));
+  const rated=apps.filter(a=>a.ratings>0),out=reviews.filter(r=>Date.now()-Date.parse(r.date)<30*864e5).slice(0,3).map(r=>item('review',r.app+(r.country?' · '+r.country:''),cutTo(r.title+(r.text?'. '+r.text:''),110),stars(r.stars)));
   if(rated.length)out.push(lines('review','Ratings',rated.map(a=>['★ '+a.rating.toFixed(1),a.name+' · '+a.ratings])));return out}
 /** Two dry hours in a row for a game outdoors, after two dry hours for the court: the mildest and calmest of today, else of tomorrow. */
 function court(){
@@ -499,15 +509,15 @@ function ticketRow({m,at}){const near=at&&[iso(Date.now()),iso(noon(Date.now(),1
   return item('ticket',m.from,m.subject.replace(/^[^:]{0,30}(tickets?|entradas?)[^:]{0,20}:\s*/i,''),day+(at&&at.hour?' '+at.hour:''))}
 function orders(){const by=new Map();mail.filter(stage).sort((a,b)=>b.time-a.time).forEach(m=>{if(!by.has(m.from))by.set(m.from,m)});
   return [...by.values()].filter(m=>Date.now()-m.time<(stage(m)==='Delivered'?1:10)*864e5).slice(0,4).map(m=>[m.from,stage(m).toLowerCase()])}
-function pastRow(){return item('past','This day in '+past.year,past.text,'')}
-/** What to watch: the poster, the title and its kind side by side, a line about the story below. */
-function watchRow(p){const row=item('watch',p.service?p.service+' film':p.kind,'',p.rating?'★ '+p.rating.toFixed(1):''),main=row.querySelector('.main'),top=main.lastChild,words=el('');
-  words.append(el('',p.title),el('small',p.about));
-  if(p.image){const img=new Image();img.onerror=()=>img.remove();img.src=p.image;top.append(img)}
-  top.append(words);if(p.plot)main.append(el('small plot',p.plot));return row}
+function pastRow(){return pictured(item('past','This day in '+past.year,cutTo(past.text,85),''),past.image,(past.image||'').replace(/\/\d+px-/,'/960px-'))}
+/** What to watch: the title over its poster, and below it the rating and the kind of story. */
+function watchRow(p){
+  const row=item('watch',p.service?p.service+' film':p.kind,p.title,''),kind=(p.about||'').split(' · ').pop();
+  row.querySelector('.main').append(el('genre',[p.rating?'★ '+p.rating.toFixed(1):'',kind].filter(Boolean).join('  ')));
+  return pictured(row,p.image,(p.image||'').replace('/medium_portrait/','/original_untouched/').replace(/\/\d+px-/,'/500px-'))}
 /** One day a Spanish word, the next a day in the past. */
 const daily=()=>past&&past.date===iso(Date.now())&&Math.floor(Date.parse(past.date)/864e5)%2?pastRow():wordRow();
-function tuneRow(){const row=item('tune','Spotify',tune.title?tune.title+(tune.artist?' · '+tune.artist:''):'Play music',tune.on==='playing'?tune.here===false?'on another device':'playing':tune.on==='paused'?'paused':'');return row}
+function tuneRow(){const row=item('tune','Spotify',tune.title?tune.title+(tune.artist?' · '+tune.artist:''):'Play music',tune.on==='playing'?tune.here===false?'on another device':'playing':tune.on==='paused'?'paused':'');return tune.art?pictured(row,pic(tune.art)):row}
 function listen(){if(!window.music||!music.now)return;let t;try{t=JSON.parse(music.now())}catch(e){return}if(JSON.stringify(t)!==JSON.stringify(tune)){tune=t;build()}}
 function playPause(){try{music.toggle()}catch(e){console.warn('music',e)}[400,1500,4000].forEach(ms=>setTimeout(listen,ms))}
 /** Only apps with something going on. */
@@ -521,7 +531,7 @@ function build(top){
   const talks=chats.filter(c=>current(c.time)),posts=news.filter(n=>current(n.time)),fresh=letters(),coming=agenda(),game=court(),seats=tickets(),parcels=orders(),long=sitting();stretch=long>=120?Math.floor(long/30)/2:0;
   const key=JSON.stringify([holidays.length,tune.title,tune.artist,tune.on,stretch,game,seats,parcels,reviews,past,picks,talks,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(todayLine()),apps,posts,fresh,coming,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
   const rows=[...talks.map(chatRow),...(tune.on==='playing'?[tuneRow()]:[]),...(stretch?[item('break','Time to stretch',about(stretch*60)+' at the Mac without a break','')]:[]),...fresh.filter(m=>m.rank).map(mailRow),...holidayRows(),...coming.soon.map(eventRow),...seats.map(ticketRow),...(coming.later.length?[laterRow(coming.later)]:[]),...(game?[courtRow(game)]:[]),...macRows(),...reviewRows(),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
-    ...(tune.on==='playing'?[]:[tuneRow()]),...(parcels.length?[lines('order','Orders',parcels)]:[]),...fresh.filter(m=>!m.rank).map(mailRow),daily(),...picks.map(watchRow),...posts.map(n=>item('news',n.source,n.title,when(n.time))),...appRows()];
+    ...(tune.on==='playing'?[]:[tuneRow()]),...(parcels.length?[lines('order','Orders',parcels)]:[]),...fresh.filter(m=>!m.rank).map(mailRow),daily(),...picks.map(watchRow),...posts.map(n=>pictured(item('news',n.source,cutTo(n.title,n.image?64:110),when(n.time)),n.image)),...appRows()];
   const t=$('track'),old=t.querySelector('.on'),key0=old&&rowKey(old),was=old?[...t.children].indexOf(old):0,same=old?rows.findIndex(r=>rowKey(r)===key0):0;
   t.className='';t.replaceChildren(...rows);if(!rows.length)return;
   // The same card again, without a blink; then, if need be, over to the first one.
@@ -532,7 +542,7 @@ function setFeed(m,e,isLocked){const changed=!fed;fed=true;mail=JSON.parse(m);ev
 function largest(n,fits){let lo=0,hi=n;while(lo<hi){const mid=lo+hi+1>>1;if(fits(mid))lo=mid;else hi=mid-1}fits(lo);return lo}
 /** The card fills its place; the words in it grow as far as all of them fit. */
 function grow(row){
-  const room=$('feed').clientHeight,words=[...row.querySelectorAll('*')],text=row.matches('.item:not(.lines,.watch,.word)')&&row.querySelector('.main').children[1];
+  const room=$('feed').clientHeight,words=[...row.querySelectorAll('*')],text=row.matches('.item:not(.lines)')&&row.querySelector('.main').children[1];
   const short=e=>e.scrollWidth>e.clientWidth+1&&(e.className==='level'||getComputedStyle(e).overflow==='hidden')||e.scrollHeight>e.clientHeight+2&&getComputedStyle(e).webkitLineClamp!=='none';
   let k=1;const tall=()=>row.offsetHeight*k>room,size=v=>row.style.setProperty('--k',k=v);
   row.style.height='auto';size(1);
