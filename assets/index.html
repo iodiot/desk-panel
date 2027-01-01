@@ -116,19 +116,20 @@ body.night #night{display:flex}
 /* The line on top, who and when, stays in its place and size on every card; all the rest belongs to the words. */
 #track .item .head{color:var(--ink);font-weight:500}#track .item.mac.waits .head{color:inherit;font-weight:600}
 #track .item .main>div:first-child{font-size:calc(var(--h,38px)/var(--k,1));gap:calc(12px/var(--k,1));line-height:1.2;margin-bottom:calc(6px/var(--k,1))}#track .item .main>div:first-child>*{font-size:inherit}#track .item .mark{font-size:calc(var(--h,38px)/var(--k,1))}#track .item .mark svg{width:calc(48px/var(--k,1));height:calc(48px/var(--k,1))}
-#track .app:not(.item,.power,.diary){flex-direction:column;justify-content:center;align-items:stretch}#track .app:not(.item,.power,.diary) .main{flex:none}#track .app:not(.item,.power,.diary) .states{text-align:left}
+#track .app:not(.item,.power,.diary){flex-direction:column;justify-content:center;align-items:stretch}#track .app:not(.item,.power,.diary) .main{flex:none}#track .app:not(.item,.power,.diary) .states{text-align:left;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:baseline;font-size:29px;margin-top:14px;white-space:nowrap}#track .app:not(.item,.power,.diary) .states .small{font-size:23px}
 #track .lines .main>div:nth-child(2)>div{align-items:baseline;margin-top:5px}#track .lines .main>div:nth-child(2)>div>div:last-child{white-space:normal;overflow-wrap:break-word;min-width:0}
 /* Only the top left corner is drawn: its lines and its colour die away to the right and down, where the stand covers the screen. */
 #track .app{background:radial-gradient(100% 100% at 0 0,rgba(var(--edge),.3),rgba(var(--edge),.17) 40%,rgba(var(--edge),.06) 72%,transparent);box-shadow:none;align-items:flex-start}
 #track .app:before{display:block;padding:calc(3px/var(--k,1));background:radial-gradient(100% 100% at 0 0,rgba(var(--edge),1),rgba(var(--edge),.75) 35%,rgba(var(--edge),.25) 70%,transparent 96%)}
-#track .mac.waits{--edge:227,168,87}#track .diary{align-content:start;--under:#0d0c0a}#track .charge{background:#ffffff24}#track .app:not(.item,.power,.diary){justify-content:flex-start}
+#track .mac.waits{--edge:227,168,87}#track .diary{align-content:start;--under:#0d0c0a}#track .charge{background:#ffffff24}#track .power:has(.cell:nth-child(3)){display:grid;grid-template-columns:1fr 1fr;gap:10px 30px;align-content:start}#track .power:has(.cell:nth-child(3)) .level{font-size:54px;line-height:1.1}#track .app:not(.item,.power,.diary){justify-content:flex-start}
 /* A message with a picture is laid out like a film poster: the picture over most of the card, the words large on the dark side of it. */
 /* Under the words only a quarter of the picture's light is left: they can be read even over a white one. */
-#track .shot>img{position:absolute;right:0;top:0;width:78%;height:100%;object-fit:cover;object-position:50% 42%;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 30%,#0004 50%,#000 82%,#000 92%,#0006),linear-gradient(#000 80%,#0003);-webkit-mask-composite:source-in;mask-composite:intersect}#track .shot.wide>img{width:100%;-webkit-mask-image:linear-gradient(90deg,#0003,#0004 30%,#0004 60%,#000 86%,#000 93%,#0006),linear-gradient(#000 80%,#0003)}#track .shot.alone>img{width:100%;-webkit-mask-image:linear-gradient(90deg,#000 92%,#0006),linear-gradient(#0004,#0004 17%,#000 40%,#000 80%,#0003)}
+#track .shot>img{position:absolute;right:0;top:0;width:78%;height:100%;object-fit:cover;object-position:50% 42%;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 30%,#0004 50%,#000 82%,#000 92%,#0006),linear-gradient(#000 80%,#0003);-webkit-mask-composite:source-in;mask-composite:intersect}#track .shot.wide>img{width:100%;-webkit-mask-image:linear-gradient(90deg,#0003,#0004 30%,#0004 60%,#000 86%,#000 93%,#0006),linear-gradient(#000 80%,#0003)}#track .shot.alone>img{width:100%;-webkit-mask-image:linear-gradient(90deg,#000 92%,#0006),linear-gradient(#0004,#0004 17%,#000 40%,#000 80%,#0003)}#track .shot.veil>img{-webkit-mask-image:linear-gradient(90deg,transparent,#0004 30%,#0004 50%,#000 82%,#000 92%,#0006),linear-gradient(#0004,#0004 16%,#000 34%,#000 80%,#0003)}#track .shot.veil.wide>img{-webkit-mask-image:linear-gradient(90deg,#0003,#0004 30%,#0004 60%,#000 86%,#000 93%,#0006),linear-gradient(#0004,#0004 16%,#000 34%,#000 80%,#0003)}#track .shot.dim>img{opacity:.4}
 #track .shot{background:radial-gradient(100% 100% at 0 0,rgba(var(--edge),.14),rgba(var(--edge),.07) 40%,transparent 80%)}
 #track .shot:before{z-index:1}#track .shot .main{z-index:1}#track .shot .side{display:none}#track .shot .main>div{text-shadow:0 0 14px #000,0 0 5px #000a}#track .shot .genre{color:var(--ink)}#track .shot .main>div:nth-child(2){max-width:62%;font-weight:500}
 #track .watch .genre{font-size:32px;line-height:1.2;margin-top:12px;color:var(--soft)}#track .watch .main>div:nth-child(2){font-weight:600}
 #track .shot.watch>img{object-position:50% 20%}#track .shot .genre{max-width:60%}
+#track .item .main>div:nth-child(2),#track .genre div,#alert.tall .what{text-wrap:balance}
 #track .app.on{visibility:visible;opacity:1;z-index:1}#track .app.off{visibility:visible;opacity:1}
 #week{position:fixed;inset:0;z-index:4;background:#000;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility .4s}#week.on{opacity:1;visibility:visible;pointer-events:auto}
 #week .sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:12px 44px;will-change:transform,opacity}#week>*:not(.sheet){z-index:2}
@@ -225,14 +226,16 @@ function pictured(row,src,large){if(!src)return row;const img=new Image();row.cl
   img.onload=()=>img.naturalWidth<240?img.onerror():row.classList.toggle('wide',img.naturalWidth>img.naturalHeight*1.2);
   img.onerror=()=>{if(large&&img.src!==src){img.src=src;return}img.remove();row.classList.remove('shot','alone','wide');if(row.classList.contains('on'))grow(row)};
   img.src=large||src;row.append(img);return row}
+/** Keeps together what should not part at the end of a line: numbers, dashes, hyphens, short words with the next one. */
+function tie(t){return(t||'').replace(/(\p{Extended_Pictographic}\uFE0F?)(?=[\p{L}\p{N}])/gu,'$1 ').replace(/(\d) (?=\d{3}\b)/g,'$1\u00a0').replace(/([\p{L}\p{N}])-(?=[\p{L}\p{N}])/gu,(m,a,i,all)=>{const w=all.slice(0,i+1).match(/\S*$/)[0].length+all.slice(i+2).match(/^\S*/)[0].length;return w<=14?a+'\u2011':m}).replace(/ ([–—])(?= )/g,'\u00a0$1').replace(/(^|[\s(«"])(\p{L}{1,2}) (?=\S{1,12}(\s|$))/gu,'$1$2\u00a0').replace(/(\d) (?=(h|min|km|m|%|°|€|г|год|часов|минут)(\P{L}|$))/gu,'$1\u00a0')}
 /** The first sentences, or the first part of one, up to so many letters: nobody reads more from the sofa. */
-function cutTo(t,most){t=(t||'').trim();if(t.length<=most)return t;const whole=t.slice(0,most+1).match(/^.{25,}[.!?…](?=\s)/u);if(whole)return whole[0];const part=t.slice(0,most+1).match(/^.{28,}(?=[,;:]\s|\s[–—-]\s)/u);return part?part[0]:t.slice(0,most-3).replace(/[\s,;:–—-]+\S*$/,'')+'…'}
+function cutTo(t,most){t=(t||'').trim();if(t.length<=most)return t;const whole=t.slice(0,most+1).match(/^.{25,}[.!?…](?=\s)/u);if(whole)return whole[0];const part=t.slice(0,most+1).match(/^.{28,}(?=[,;:]\s|\s[–—-]\s)/u);if(part)return part[0].replace(/,\s*\S{1,8}$/,'');return t.slice(0,most-3).replace(/[\s,;:–—-]+\S*$/,'').replace(/(\s+\p{L}{1,4})+$/u,'')+'…'}
 /** A message; with a picture, a video or a link the picture takes the right half, or more when there are no words. */
 function chatRow(t){
   const words=t.photo?gist(t):t.text||'New message',row=item('chat'+(t.photo?words?' shot':' shot alone':''),t.name+(t.count>1?` · ${t.count} new`:''),words,when(t.time));
   return t.photo?pictured(row,pic((/^video-/.test(t.photo)?'poster-':'')+t.photo)):row}
 const span=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'under a minute':m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
-const macState=m=>m.busy?span(Date.now()-m.since):'waiting for you';
+const macState=m=>m.busy?span(Date.now()-m.since).replace(/ 0 min$/,''):'waiting for you';
 function macRow(m){const row=item('mac busy',m.project,m.name,macState(m));row.dataset.mac=m.id;row.querySelector('.mark').textContent='>_';return row}
 /** Sessions that wait for an answer come first and share one bright card. */
 function macRows(){const waits=mac.filter(m=>!m.busy),rows=mac.filter(m=>m.busy).map(macRow);
@@ -352,7 +355,7 @@ async function roll(a){
     const file=await (await fetch(pic(a.photo))).blob();if(reel!==f||!file.size)return;
     const v=f.box=document.createElement('video');v.muted=v.playsInline=v.loop=true;v.src=URL.createObjectURL(file);await v.play();
     if(reel!==f)return;
-    v.loop=!(v.duration>=30);box.style.setProperty('--pic','none');box.classList.add('photo');what.style.fontSize='';what.textContent=gist(a);shape(box,v.videoWidth,v.videoHeight,what.textContent);
+    v.loop=!(v.duration>=30);box.style.setProperty('--pic','none');box.classList.add('photo');what.style.fontSize='';what.textContent=tie(gist(a));shape(box,v.videoWidth,v.videoHeight,what.textContent);
     box.append(v);run(queue.length?15000:Math.min(60000,Math.max(30000,v.duration*1000||0)));
   }catch(e){console.warn('video',e);if(reel===f)unroll()}
 }
@@ -363,16 +366,20 @@ function gist(m){let t=caption(m.text||m.what||'').replace(/\s*(подписал
   t=t.replace(/(^|\s)[#@][\p{L}\p{N}_.]+/gu,' ').replace(/\s+/g,' ').replace(/\s*(cr[ée]dits?|photo|video|via|by|фото|видео)\s*:?\s*$/i,'').trim();return cutTo(t,62)}
 /** How a picture of this shape lies in the pop-up. */
 function shape(box,w,h,words){box.classList.toggle('tall',!!words&&h>w*.95);box.classList.toggle('full',w>=h*1.45);box.classList.toggle('words',!!words);
-  const what=box.children[1];what.style.fontSize='';if(box.classList.contains('tall'))for(let z=60;z>=34;z-=2){what.style.fontSize=z+'px';if(what.scrollWidth<=what.clientWidth+1&&what.scrollHeight<=Math.min(what.clientHeight+2,272))break}}
+  const what=box.children[1];const tall=box.classList.contains('tall');what.style.fontSize='';if(!words)return;
+  // No word breaks while a smaller size can hold it whole.
+  what.style.overflowWrap='normal';const wide=()=>what.scrollWidth>what.clientWidth+1;
+  for(let z=tall?60:46;z>=(tall?30:32);z-=2){what.style.fontSize=z+'px';if(!wide()&&what.scrollHeight<=what.clientHeight+2&&(!tall||what.scrollHeight<=272))break}
+  if(wide())what.style.overflowWrap='';}
 const caption=t=>/^((🖼|📹)\s*)?(Photo|Sticker|Video)?$/u.test(t)?'':t.replace(/^(🖼|📹)\s*/u,'');
 /** The line along the bottom, and the end of the alert with it. */
 function run(ms){const left=$('alert').children[2];left.style.animation='none';void left.offsetWidth;left.style.animation=`left ${ms}ms linear forwards`;clearTimeout(ending);ending=setTimeout(nextAlert,ms)}
 function open(a,same){
   const moving=/^video-/.test(a.photo||'');if(moving&&reel&&reel.name===a.photo)return;
   unroll();
-  const box=$('alert'),[who,what]=box.children;box.classList.remove('tall','full','words');who.textContent=a.who;what.textContent=a.what;
+  const box=$('alert'),[who,what]=box.children;box.classList.remove('tall','full','words');who.textContent=a.who;what.textContent=tie(a.what);what.style.overflowWrap='';
   what.className='what';if(!same)box.className='on wink';box.style.setProperty('--glow',a.glow);
-  box.classList.toggle('photo',!!a.photo&&!moving);if(a.photo&&!moving){box.style.setProperty('--pic',`url("${pic(a.photo)}")`);what.style.fontSize='';what.textContent=gist(a);
+  box.classList.toggle('photo',!!a.photo&&!moving);if(a.photo&&!moving){box.style.setProperty('--pic',`url("${pic(a.photo)}")`);what.style.fontSize='';what.textContent=tie(gist(a));
     const look=new Image();look.onload=()=>{if(showing&&showing.id===a.id)shape(box,look.naturalWidth,look.naturalHeight,what.textContent)};look.src=pic(a.photo)}
   else fit(what,box,120,120);const ms=Math.min(queue.length?15000:30000,a.ms||30000);showing={id:a.id,at:Date.now()};
   if(!same){chime(a.glow===GLOW.bad);calm=setTimeout(()=>box.classList.remove('wink'),10000)}
@@ -386,7 +393,7 @@ function watchChats(){
   const who=c=>c.id||c.name,keys=new Map(chats.map(c=>[who(c),c.count+'|'+c.text+'|'+c.photo]));
   chats.forEach(c=>{const k=who(c),id='chat:'+k,was=said[k]||0,here=showing&&showing.id===id;said[k]=Math.max(was,c.time);
     if(!chatKeys)return;
-    const card={id,who:'Telegram · '+c.name,what:c.text||'New message',photo:c.photo,glow:GLOW.chat},last=rung[k]||{};
+    const card={id,who:c.name,what:c.text||'New message',photo:c.photo,glow:GLOW.chat},last=rung[k]||{};
     // The same message once more: only its picture may have arrived meanwhile.
     if(c.time<=was){if(here&&chatKeys.get(k)!==keys.get(k)||c.photo&&last.time===c.time&&!last.photo&&Date.now()-rang[id]<120000){rung[k]={time:c.time,photo:c.photo};announce(card)}return}
     if(!recent(c.time))return;
@@ -436,11 +443,11 @@ const ICONS={event:'<rect x="3" y="5" width="18" height="16" rx="3" fill="none" 
   tune:'<path d="M9 18V5l11-2.500V15.500" fill="none" stroke="currentColor" stroke-width="2.200"/><circle cx="6.500" cy="18" r="3" fill="currentColor"/><circle cx="17.500" cy="15.500" r="3" fill="currentColor"/>',
   news:'<path d="M4 9.500v5h3.500L16 19V5L7.500 9.500z" fill="currentColor"/><path d="M19 8.500q2.500 3.500 0 7M8 15l1.500 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'};
 function item(kind,head,text,side){const row=el('app item '+kind),main=el('main'),top=el(''),mark=el('mark',ICONS[kind.split(' ')[0]]?null:'');
-  const pic=ICONS[kind.split(' ')[0]];if(pic)mark.innerHTML='<svg viewBox="0 0 24 24">'+pic+'</svg>';top.append(mark,el('head',head),el('side',side));main.append(top,el('',text));row.append(main);return row}
+  const pic=ICONS[kind.split(' ')[0]];if(pic)mark.innerHTML='<svg viewBox="0 0 24 24">'+pic+'</svg>';top.append(mark,el('head',head),el('side',side));main.append(top,el('',tie(text)));row.append(main);return row}
 function eventRow(e){
   const utc=new Date(e.begin).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:e.allDay?'UTC':zone});
   const today=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:zone});
-  const row=item('event',(utc===today?'Today':utc)+(e.place?' · '+e.place:''),e.title,e.allDay?'All day':time(e.begin));return row}
+  const row=item('event',(utc===today?'Today':utc)+(e.place?' · '+e.place.split(',')[0]:''),e.title,e.allDay?'All day':time(e.begin));return row}
 /** Today and tomorrow one by one, the rest of the week in one card. A public holiday that has its own card, or stands in two calendars, comes once. */
 function agenda(){
   const date=e=>e.allDay?new Date(e.begin).toISOString().slice(0,10):iso(e.begin),plain=s=>s.toLowerCase().replace(/[’']/g,''),near=[iso(Date.now()),iso(Date.now()+864e5)],card=plain(holidayRows().map(r=>r.textContent).join(' '));
@@ -513,25 +520,27 @@ function pastRow(){return pictured(item('past','This day in '+past.year,cutTo(pa
 /** What to watch: the title over its poster, and below it the rating and the kind of story. */
 function watchRow(p){
   const row=item('watch',p.service?p.service+' film':p.kind,p.title,''),kind=(p.about||'').split(' · ').pop();
-  row.querySelector('.main').append(el('genre',[p.rating?'★ '+p.rating.toFixed(1):'',kind].filter(Boolean).join('  ')));
+  const more=el('genre');[p.rating?'★ '+p.rating.toFixed(1):'',kind].filter(Boolean).forEach(x=>more.append(el('',tie(x))));row.querySelector('.main').append(more);
   return pictured(row,p.image,(p.image||'').replace('/medium_portrait/','/original_untouched/').replace(/\/\d+px-/,'/500px-'))}
 /** One day a Spanish word, the next a day in the past. */
 const daily=()=>past&&past.date===iso(Date.now())&&Math.floor(Date.parse(past.date)/864e5)%2?pastRow():wordRow();
 function tuneRow(){const row=item('tune','Spotify',tune.title?tune.title+(tune.artist?' · '+tune.artist:''):'Play music',tune.on==='playing'?tune.here===false?'on another device':'playing':tune.on==='paused'?'paused':'');return tune.art?pictured(row,pic(tune.art)):row}
-function listen(){if(!window.music||!music.now)return;let t;try{t=JSON.parse(music.now())}catch(e){return}if(JSON.stringify(t)!==JSON.stringify(tune)){tune=t;build()}}
+/** The card of Spotify is put aside for now. */
+const SPOTIFY=false;
+function listen(){if(!SPOTIFY||!window.music||!music.now)return;let t;try{t=JSON.parse(music.now())}catch(e){return}if(JSON.stringify(t)!==JSON.stringify(tune)){tune=t;build()}}
 function playPause(){try{music.toggle()}catch(e){console.warn('music',e)}[400,1500,4000].forEach(ms=>setTimeout(listen,ms))}
 /** Only apps with something going on. */
 function appRows(){
   const loud=a=>a.versions&&a.versions.some(v=>['wait','bad','calm'].includes((STATES[v.state]||[])[1])||v.state.startsWith('PENDING'))||fromMail(a).length||a.released&&Date.now()-Date.parse(a.released)<864e5;
   return apps.filter(loud).map(appRow)}
-const rowKey=r=>r.className.replace(/ (busy|on)\b/g,'')+'|'+((r.querySelector('.main')||r).children[1]||r).textContent;
+const rowKey=r=>r.className.replace(/ (busy|on|off|shot|wide|alone|veil|dim)\b/g,'')+'|'+((r.querySelector('.main')||r).children[1]||r).textContent;
 /** The cards lie on one another and take turns. A changed list keeps the card on the screen; a new message comes first. */
 function build(top){
   if(!apps.length||!fed||held&&!top)return;
   const talks=chats.filter(c=>current(c.time)),posts=news.filter(n=>current(n.time)),fresh=letters(),coming=agenda(),game=court(),seats=tickets(),parcels=orders(),long=sitting();stretch=long>=120?Math.floor(long/30)/2:0;
   const key=JSON.stringify([holidays.length,tune.title,tune.artist,tune.on,stretch,game,seats,parcels,reviews,past,picks,talks,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(todayLine()),apps,posts,fresh,coming,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
-  const rows=[...talks.map(chatRow),...(tune.on==='playing'?[tuneRow()]:[]),...(stretch?[item('break','Time to stretch',about(stretch*60)+' at the Mac without a break','')]:[]),...fresh.filter(m=>m.rank).map(mailRow),...holidayRows(),...coming.soon.map(eventRow),...seats.map(ticketRow),...(coming.later.length?[laterRow(coming.later)]:[]),...(game?[courtRow(game)]:[]),...macRows(),...reviewRows(),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
-    ...(tune.on==='playing'?[]:[tuneRow()]),...(parcels.length?[lines('order','Orders',parcels)]:[]),...fresh.filter(m=>!m.rank).map(mailRow),daily(),...picks.map(watchRow),...posts.map(n=>pictured(item('news',n.source,cutTo(n.title,n.image?64:110),when(n.time)),n.image)),...appRows()];
+  const rows=[...talks.map(chatRow),...(SPOTIFY&&tune.on==='playing'?[tuneRow()]:[]),...(stretch?[item('break','Time to stretch',about(stretch*60)+' at the Mac without a break','')]:[]),...fresh.filter(m=>m.rank).map(mailRow),...holidayRows(),...coming.soon.map(eventRow),...seats.map(ticketRow),...(coming.later.length?[laterRow(coming.later)]:[]),...(game?[courtRow(game)]:[]),...macRows(),...reviewRows(),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
+    ...(SPOTIFY&&tune.on!=='playing'?[tuneRow()]:[]),...(parcels.length?[lines('order','Orders',parcels)]:[]),...fresh.filter(m=>!m.rank).map(mailRow),daily(),...picks.map(watchRow),...posts.map(n=>pictured(item('news',n.source,cutTo(n.title,n.image?64:110),when(n.time)),n.image)),...appRows()];
   const t=$('track'),old=t.querySelector('.on'),key0=old&&rowKey(old),was=old?[...t.children].indexOf(old):0,same=old?rows.findIndex(r=>rowKey(r)===key0):0;
   t.className='';t.replaceChildren(...rows);if(!rows.length)return;
   // The same card again, without a blink; then, if need be, over to the first one.
@@ -543,15 +552,19 @@ function largest(n,fits){let lo=0,hi=n;while(lo<hi){const mid=lo+hi+1>>1;if(fits
 /** The card fills its place; the words in it grow as far as all of them fit. */
 function grow(row){
   const room=$('feed').clientHeight,words=[...row.querySelectorAll('*')],text=row.matches('.item:not(.lines)')&&row.querySelector('.main').children[1];
-  const short=e=>e.scrollWidth>e.clientWidth+1&&(e.className==='level'||getComputedStyle(e).overflow==='hidden')||e.scrollHeight>e.clientHeight+2&&getComputedStyle(e).webkitLineClamp!=='none';
+  const short=e=>e.scrollWidth>e.clientWidth+1&&(/^(level|name|states)$/.test(e.className)||getComputedStyle(e).overflow==='hidden')||e.scrollHeight>e.clientHeight+2&&getComputedStyle(e).webkitLineClamp!=='none';
   let k=1;const tall=()=>row.offsetHeight*k>room,size=v=>row.style.setProperty('--k',k=v);
   row.style.height='auto';size(1);
   // A long name on top gives way a little before it is cut.
   const head=row.querySelector('.head');if(head)for(const h of [38,35,32,29,26]){row.style.setProperty('--h',h+'px');if(head.scrollWidth<=head.clientWidth+1)break;if(h===26)row.style.setProperty('--h','32px')}
+  // A name that runs over the bright part of a picture gets a darker strip below it.
+  if(head)row.classList.toggle('veil',row.classList.contains('shot')&&head.offsetLeft+Math.min(head.scrollWidth,head.clientWidth)>row.clientWidth*.6);
   if(text){
     // Plain words: from 32 to 88 pixels; what is too long even at 32 is shown at 36 and ends with dots on the last line that fits.
     const set=(name,v)=>text.style.setProperty(name,v,'important'),font=i=>set('font-size',32+i*2+'px'),wide=()=>text.scrollWidth>text.clientWidth+1;
-    set('-webkit-line-clamp','none');set('overflow-wrap','normal');font(0);const free=room-row.offsetHeight+text.offsetHeight;
+    set('-webkit-line-clamp','none');set('overflow-wrap','normal');text.style.maxWidth='';font(0);
+    // A very long word beside a picture may run over it rather than break.
+    const over=wide();row.classList.toggle('dim',over&&row.classList.contains('shot'));if(over)text.style.maxWidth='none';const free=room-row.offsetHeight+text.offsetHeight;
     largest(28,i=>{font(i);return text.scrollHeight<=free&&!wide()});if(text.scrollHeight>free)font(2);if(wide())set('overflow-wrap','anywhere');
     if(text.scrollHeight>free)set('-webkit-line-clamp',Math.max(1,Math.floor(free/parseFloat(getComputedStyle(text).lineHeight)))+'')
   }else if(tall())largest(4,i=>{size(.6+i/10);return!tall()});
