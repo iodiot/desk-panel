@@ -51,7 +51,17 @@ public final class MailListener extends NotificationListenerService {
                 long time = newest == null || newest.getLong("time") == 0 ? n.getPostTime() : newest.getLong("time");
                 String type = newest == null ? null : newest.getString("type");
                 android.net.Uri uri = type == null || !type.startsWith("image/") ? null : newest.getParcelable("uri");
-                out.put(new JSONObject().put("id", chat).put("name", text(x, Notification.EXTRA_TITLE)).put("text", last.length() > 240 ? last.substring(0, 240) : last).put("count", messages == null ? 1 : Math.max(1, messages.length)).put("time", time).put("photo", uri != null ? photo(chat + "-" + time, uri) : PICTURE.matcher(last).find() ? saved(chat, time, false) : FILM.matcher(last).find() ? saved(chat, time, true) : ""));
+                String picture = uri != null ? photo(chat + "-" + time, uri) : PICTURE.matcher(last).find() ? saved(chat, time, false) : FILM.matcher(last).find() ? saved(chat, time, true) : "";
+                java.util.regex.Matcher link = Links.LINK.matcher(last);
+                if (link.find()) {
+                    // A bare address says nothing: the words around it, and what it leads to.
+                    String address = link.group(), words = Links.LINK.matcher(last).replaceAll(" ").replaceAll("\\s+", " ").trim();
+                    Links seen = SECRET.matcher(last).find() ? null : linked(address);
+                    String title = seen == null || seen.title.isEmpty() ? "Link · " + Links.site(address) : seen.title;
+                    last = words.isEmpty() ? title : words + " · " + title;
+                    if (picture.isEmpty() && seen != null && seen.picture != null) picture = "link-" + Integer.toHexString(address.hashCode());
+                }
+                out.put(new JSONObject().put("id", chat).put("name", text(x, Notification.EXTRA_TITLE)).put("text", last.length() > 240 ? last.substring(0, 240) + "…" : last).put("count", messages == null ? 1 : Math.max(1, messages.length)).put("time", time).put("photo", picture));
             }
         } catch (Exception e) { android.util.Log.w("DeskPanel", "telegram", e); }
         unread = out.toString();
@@ -59,9 +69,30 @@ public final class MailListener extends NotificationListenerService {
         if (r != null) r.run();
     }
 
+    /** What the links lead to, in memory only; each is opened once. An empty place means: asked already, nothing to show. */
+    private final Map<String, Optional<Links>> links = Collections.synchronizedMap(new LinkedHashMap<String, Optional<Links>>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Optional<Links>> e) { return size() > 30; }
+    });
+
+    private Links linked(String address) {
+        Optional<Links> known = links.get(address);
+        String name = "link-" + Integer.toHexString(address.hashCode());
+        if (known != null) {
+            if (known.isPresent() && known.get().picture != null) photos.putIfAbsent(name, known.get().picture);
+            return known.orElse(null);
+        }
+        if (opening.add(name)) work.execute(() -> {
+            try {
+                links.put(address, Optional.ofNullable(Links.open(address)));
+                new Handler(getMainLooper()).post(this::telegram);
+            } finally { opening.remove(name); }
+        });
+        return null;
+    }
+
     /** The newest pictures, in memory only, by the names the page asks for. */
     static final Map<String, byte[]> photos = Collections.synchronizedMap(new LinkedHashMap<String, byte[]>() {
-        @Override protected boolean removeEldestEntry(Map.Entry<String, byte[]> e) { return size() > 6; }
+        @Override protected boolean removeEldestEntry(Map.Entry<String, byte[]> e) { return size() > 14; }
     });
     private final Set<String> opening = Collections.synchronizedSet(new HashSet<>());
     private final ExecutorService work = Executors.newCachedThreadPool();
@@ -123,7 +154,7 @@ public final class MailListener extends NotificationListenerService {
                         // Shown once the file has stopped growing.
                         long size = size(uri);
                         if (size > FILM_MAX) return;
-                        if (size > 0 && size == before) { films.put(name, uri); new Handler(getMainLooper()).post(this::telegram); return; }
+                        if (size > 0 && size == before) { poster(name, uri); films.put(name, uri); new Handler(getMainLooper()).post(this::telegram); return; }
                         before = size;
                     } else if (uri != null) try { keep(name, uri); return; } catch (IOException e) { android.util.Log.w("DeskPanel", "saved photo " + e); }
                     if (last && (before <= 0 || looks++ > 3)) return;
@@ -141,6 +172,15 @@ public final class MailListener extends NotificationListenerService {
     private long size(android.net.Uri uri) {
         try (android.content.res.AssetFileDescriptor f = getContentResolver().openAssetFileDescriptor(uri, "r")) { return f == null ? -1 : f.getLength(); }
         catch (IOException e) { return -1; }
+    }
+
+    /** One picture of a video, for its card. */
+    private void poster(String name, android.net.Uri uri) {
+        try {
+            ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+            getContentResolver().loadThumbnail(uri, new android.util.Size(1000, 1000), null).compress(Bitmap.CompressFormat.JPEG, 88, jpeg);
+            photos.put("poster-" + name, jpeg.toByteArray());
+        } catch (IOException e) { android.util.Log.w("DeskPanel", "poster " + e); }
     }
 
     private android.net.Uri inGallery(boolean film, long time, long arrives) {

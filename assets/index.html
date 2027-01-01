@@ -83,7 +83,7 @@ body.empty #air *,body.night #air *{animation-play-state:paused}
 #alert.photo:before,#alert.photo.wink:before{background:var(--pic) center/cover;filter:blur(36px) brightness(.45);inset:-60px;opacity:1;animation:none}
 #alert.photo:after{content:'';position:absolute;inset:0;background:var(--pic) center/contain no-repeat}
 #alert.photo{overflow:hidden}#alert.photo>*{z-index:1}#alert.photo .who,#alert.photo .what{position:absolute;left:24px;margin:0;padding:6px 16px;border-radius:14px;background:#000a;opacity:1;max-width:calc(100% - 48px);box-sizing:border-box}
-#alert.photo .who{top:20px;font-size:26px}#alert.photo .what{bottom:46px;font-size:34px;-webkit-line-clamp:2}#alert.photo .what:empty{display:none}
+#alert.photo .who{top:20px;font-size:26px}#alert.photo .what{bottom:46px;font-size:34px;-webkit-line-clamp:2;padding:0 16px;border:solid #000a;border-width:6px 0;background-clip:padding-box}#alert.photo .what:empty{display:none}
 #alert>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#alert.photo>video{z-index:0}
 #alert .left{position:absolute;left:60px;bottom:26px;height:10px;width:calc(100% - 120px);border-radius:5px;background:#fff;opacity:.8;transform-origin:left}
 @keyframes left{to{transform:scaleX(0)}}
@@ -118,6 +118,8 @@ body.night #night{display:flex}
 #track .app{background:radial-gradient(100% 100% at 0 0,rgba(var(--edge),.3),rgba(var(--edge),.17) 40%,rgba(var(--edge),.06) 72%,transparent);box-shadow:none;align-items:flex-start}
 #track .app:before{display:block;padding:calc(3px/var(--k,1));background:radial-gradient(100% 100% at 0 0,rgba(var(--edge),1),rgba(var(--edge),.75) 35%,rgba(var(--edge),.25) 70%,transparent 96%)}
 #track .mac.waits{--edge:227,168,87}#track .diary{align-content:start;--under:#0d0c0a}#track .charge{background:#ffffff24}#track .app:not(.item,.power,.diary){justify-content:flex-start}
+#track .shot>img{position:absolute;right:0;top:0;width:46%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%),linear-gradient(#000 70%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}#track .shot.alone>img{width:74%}
+#track .shot .main{z-index:1}#track .shot .side{display:none}#track .shot .main>div{max-width:58%}#track .shot.alone .main>div{max-width:none;text-shadow:0 0 12px #000}
 #track .app.on{visibility:visible;z-index:1}#track .app.off{visibility:visible}
 #week{position:fixed;inset:0;z-index:4;background:#000;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility .4s}#week.on{opacity:1;visibility:visible;pointer-events:auto}
 #week .sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:12px 44px;will-change:transform,opacity}#week>*:not(.sheet){z-index:2}
@@ -208,7 +210,11 @@ function holidayRows(){
     const row=item('holiday',(['Today','Tomorrow'][n]||'In '+n+' days')+', '+d,(HOLIDAYS[h.name]||h.name)+'. Most shops are closed'+(n===1?', buy food today':''),'');return row}))}
 function wordRow(){const w=WORDS[Math.floor(Date.parse(iso(Date.now()))/864e5)%WORDS.length];
   const row=item('word','Word of the day',w[0]+': '+w[1],'');row.firstChild.append(el('small',w[2]+' '+w[3]));row.querySelector('.mark').textContent='Ñ';return row}
-const chatRow=t=>item('chat',t.name+(t.count>1?` · ${t.count} new`:''),t.text||'New message',when(t.time));
+/** A message; with a picture, a video or a link the picture takes the right half, or more when there are no words. */
+function chatRow(t){
+  const words=t.photo?caption(t.text||''):t.text||'New message',row=item('chat'+(t.photo?words?' shot':' shot alone':''),t.name+(t.count>1?` · ${t.count} new`:''),words,when(t.time));
+  if(t.photo){const img=new Image();img.onerror=()=>{img.remove();row.classList.remove('shot','alone')};img.src='https://photo.panel/'+encodeURIComponent((/^video-/.test(t.photo)?'poster-':'')+t.photo);row.append(img)}
+  return row}
 const span=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<1?'under a minute':m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
 const macState=m=>m.busy?span(Date.now()-m.since):'waiting for you';
 function macRow(m){const row=item('mac busy',m.project,m.name,macState(m));row.dataset.mac=m.id;row.querySelector('.mark').textContent='>_';return row}
