@@ -392,8 +392,8 @@ function open(a,same){
   const box=$('alert'),[who,what]=box.children;box.classList.remove('tall','full','words','free');box.querySelectorAll(':scope>img').forEach(i=>i.remove());who.textContent=a.who;what.textContent=tie(a.what);what.style.overflowWrap='';
   what.className='what';if(!same)box.className='on wink';box.style.setProperty('--glow',a.glow);
   box.classList.toggle('photo',!!a.photo&&!moving);if(a.photo&&!moving){box.style.setProperty('--pic',`url("${pic(a.photo)}")`);what.style.fontSize='';what.textContent=tie(gist(a));
-    const look=new Image();look.onload=()=>{if(showing&&showing.id===a.id){shape(box,look.naturalWidth,look.naturalHeight,what.textContent);if(box.classList.contains('free')){box.append(look);stroll(look,ms)}}};look.src=pic(a.photo)}
-  else fit(what,box,120,120);showing={id:a.id,at:Date.now()};
+    const look=new Image();look.onload=()=>{if(showing&&showing.id===a.id&&showing.photo===a.photo&&!box.querySelector(':scope>img')){shape(box,look.naturalWidth,look.naturalHeight,what.textContent);if(box.classList.contains('free')){box.append(look);stroll(look,ms)}}};look.src=pic(a.photo)}
+  else fit(what,box,120,120);showing={id:a.id,at:Date.now(),photo:a.photo};
   if(!same){chime(a.glow===GLOW.bad);calm=setTimeout(()=>box.classList.remove('wink'),10000)}
   run(ms);if(moving)roll(a);
 }
