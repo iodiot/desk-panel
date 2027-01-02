@@ -137,6 +137,8 @@ body.night #night{display:flex}
 #track .mac.waits .main>div:nth-child(2){white-space:pre-line}#track .gram{--edge:232,104,168}#track .gram .mark{color:#f07ab4}#track .tube{--edge:255,92,92}#track .tube .mark{color:#ff6a6a}#track .numbers .main>div:nth-child(2){display:block;overflow:visible;text-wrap:nowrap}#track .numbers .main>div:nth-child(2)>div{margin-bottom:10px}.number{font:800 74px/1.02 sans-serif;letter-spacing:-3px}.what{font-size:28px;line-height:1.15;font-weight:500}
 #track .review.lines .main>div:nth-child(2)>div>div:first-child{width:auto}#track .review.lines .main>div:nth-child(2)>div>div:last-child{white-space:nowrap}
 #track .app.on{visibility:visible;opacity:1;z-index:1}#track .app.off{visibility:visible;opacity:1}
+/* Said to every part as well: the phone's browser now and then doesn't hand the visibility down, and the words stayed hidden on a visible card. */
+#track .app.on *,#track .app.off *{visibility:visible}
 #week{position:fixed;inset:0;z-index:4;background:#000;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility .4s}#week.on{opacity:1;visibility:visible;pointer-events:auto}
 #week .sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:12px 44px;will-change:transform,opacity}#week>*:not(.sheet){z-index:2}
 #week .picture{position:absolute;inset:0;z-index:-1}#week{touch-action:none}#week .picture svg{width:100%;height:100%}#week .picture text{font:25px serif;fill:var(--soft)}#week .picture .now{fill:var(--ink)}#week .picture text.now[x="44"]{font-weight:700}
