@@ -31,17 +31,16 @@ body.empty #air *,body.night #air *{animation-play-state:paused}
 .headline{white-space:nowrap;font-size:30px;line-height:1.12;font-weight:600;padding-bottom:6px;color:var(--ink)}
 #curve>svg{width:100%;overflow:visible}
 .rain{color:var(--rain)}
-#rain{border-radius:20px;overflow:hidden;background:#0b0b0b}
+/* The map takes its turn over the figure and the line: in what the line has alone it was a strip nobody could read. */#rain{top:124px;bottom:18px;z-index:1;border-radius:20px;overflow:hidden;background:#0b0b0b}
 #map,#map div{position:absolute;inset:0}#map img{position:absolute;width:256px;height:256px}
 #map .base{filter:url(#duo)}
-#map .town{position:absolute;inset:auto;font-size:12px;color:#cdbfa9;transform:translate(7px,-50%);white-space:nowrap;text-shadow:0 0 4px #000}
+#map .town{position:absolute;inset:auto;font-size:15px;color:#cdbfa9;transform:translate(7px,-50%);white-space:nowrap;text-shadow:0 0 4px #000}
 #map .town:before{content:'';position:absolute;left:-9px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:2px;background:#cdbfa9}
-#map .home{color:var(--ink);font-size:14px;transform:translate(10px,-50%)}#map .home:before{display:none}
-#bar{position:absolute;left:0;bottom:0;height:3px;background:var(--rain);transition:width .3s}
+#map .home{color:var(--ink);font-size:18px;font-weight:600;transform:translate(10px,-50%)}#map .home:before{display:none}
 #map .frame{opacity:0}#map .frame.on{opacity:.85}
 #pin{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:5px;background:var(--ink);box-shadow:0 0 0 4px #0008}
-#when{position:absolute;left:14px;top:10px;font-size:15px;text-shadow:0 0 6px #000}
-#credit{position:absolute;right:12px;bottom:6px;font-size:9px;color:var(--soft)}
+#when{position:absolute;left:14px;top:8px;font-size:22px;font-weight:600;text-shadow:0 0 6px #000}
+#credit{white-space:nowrap;position:absolute;right:12px;bottom:6px;font-size:9px;color:var(--soft)}
 #right{display:flex;flex-direction:column;min-width:0;min-height:0}
 #feed{touch-action:none;flex:1;min-height:0;overflow:hidden}
 .item .main>div:nth-child(2){display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:34px;line-height:1.18}
@@ -163,8 +162,7 @@ body.night #night{display:flex}
 <div id="left"><div id="top"><div id="clock"></div><div id="date"></div><div id="sky"></div></div><div id="look"></div>
 <div id="stage">
 <div class="card" id="curve"></div>
-<div class="card" id="rain"><div id="map"></div><div id="pin"></div><div id="when"></div><div id="bar"></div><div id="credit">© OpenStreetMap contributors · RainViewer</div></div>
-</div><div id="dots"></div></div>
+</div><div class="card" id="rain"><div id="map"></div><div id="pin"></div><div id="when"></div><div id="credit">© OpenStreetMap · RainViewer</div></div><div id="dots"></div></div>
 <div id="right"><div id="feed"><div id="track" class="small">Loading…</div></div><div id="foot" class="small"></div></div></div>
 <div id="pause"></div><div id="week"></div><div id="empty"></div><div id="night"></div><div id="alert"><div class="who"></div><div class="what"></div><div class="left"></div></div>
 <script>
@@ -768,7 +766,7 @@ function curve(){
 }
 const TOWNS=[['Barcelona',41.39,2.17],['Girona',41.98,2.82],['Tarragona',41.12,1.25],['Lleida',41.62,.62],['Zaragoza',41.65,-.89],['Andorra',42.51,1.52],['Perpignan',42.69,2.89],['Castelló',39.99,-.04]];
 function radar(r){
-  const w=$('stage').clientWidth,h=$('stage').clientHeight,la=place.lat*Math.PI/180;
+  const w=$('rain').clientWidth,h=$('rain').clientHeight,la=place.lat*Math.PI/180;
   // Radar tiles are zoom 6; the base map takes zoom 7 at half size, so it stays sharp and lines up.
   const layer=(cls,Z,S,url)=>{const d=el(cls),N=2**Z*S,L=(place.lon+180)/360*N-w/2,T=(1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*N-h/2;
     for(let x=Math.floor(L/S);x*S<L+w;x++)for(let y=Math.floor(T/S);y*S<T+h;y++){const i=new Image();i.src=url(x,y);i.style.cssText=`left:${x*S-L}px;top:${y*S-T}px;width:${S}px;height:${S}px`;d.append(i)}return d};
@@ -778,18 +776,20 @@ function radar(r){
   Promise.all([...rain(last).children].map(i=>new Promise(ok=>{const c=new Image();c.crossOrigin='anonymous';c.onload=()=>ok([c,i]);c.onerror=()=>ok(null);c.src=i.src}))).then(all=>{
     const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');
     all.filter(Boolean).forEach(([c,i])=>g.drawImage(c,parseFloat(i.style.left),parseFloat(i.style.top),256,256));
-    const d=g.getImageData(0,0,w,h).data;let n=0;for(let k=3;k<d.length;k+=4)if(d[k]>40)n++;
-    share=n/(w*h);if(share<=.01)return dry();
+    const d=g.getImageData(0,0,w,h).data;let n=0,near=0;
+    // Nearby is about 130 km around: 70 points of the map.
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(Math.hypot(x-w/2,y-h/2)<70){near++;if(d[(y*w+x)*4+3]>40)n++}
+    share=n/near;if(share<=.01)return dry();
     const X=o=>(o+180)/360*64*256,Y=a=>{a*=Math.PI/180;return(1-Math.log(Math.tan(a)+1/Math.cos(a))/Math.PI)/2*64*256};
-    const towns=TOWNS.map(([n,a,o])=>{const e=el('town'+(n===place.city?' home':''),n);e.style.left=X(o)-X(place.lon)+w/2+'px';e.style.top=Y(a)-Y(place.lat)+h/2+'px';return e});
+    const towns=TOWNS.filter(([n,a,o])=>{const x=X(o)-X(place.lon)+w/2,y=Y(a)-Y(place.lat)+h/2;return x>6&&x<w-n.length*9-12&&y>46&&y<h-30}).map(([n,a,o])=>{const e=el('town'+(n===place.city?' home':''),n);e.style.left=X(o)-X(place.lon)+w/2+'px';e.style.top=Y(a)-Y(place.lat)+h/2+'px';return e});
     frames=past.map(f=>({time:f.time,node:rain(f)}));frame=0;$('map').replaceChildren(layer('base',7,128,(x,y)=>`https://tile.openstreetmap.org/7/${x}/${y}.png`),...frames.map(f=>f.node),...towns);
     rainy=true;deck()}).catch(e=>console.warn('radar',e));
 }
 let hold=0,rainy=false,share=0;
 setInterval(()=>{if(!frames.length||cards[at]!=='rain')return;
   if(frame===frames.length-1&&hold++<4)return;hold=0;frame=(frame+1)%frames.length;
-  frames.forEach((f,i)=>f.node.classList.toggle('on',i===frame));$('when').textContent='Rain · '+time(frames[frame].time*1000);$('bar').style.width=(frame+1)/frames.length*100+'%'},500);
-setInterval(()=>go(at+1),25000);setInterval(()=>{if(wx){sky();look();curve()}foot()},60000);
+  frames.forEach((f,i)=>f.node.classList.toggle('on',i===frame));$('when').textContent='Rain · '+time(frames[frame].time*1000)},500);
+/* Ten seconds of the map, then forty of the clothes and the line. */let tenth=0;setInterval(()=>{const map=++tenth%5===0&&rainy;if(map){frame=-1;hold=0}go(map?cards.indexOf('rain'):0)},10000);setInterval(()=>{if(wx){sky();look();curve()}foot()},60000);
 function setOffline(){offline=true;if(!updated)$('track').textContent='No data yet';foot()}
 clock();setInterval(()=>{clock();hourly();evenings();sunday()},1000);setInterval(listen,5000);$('pause').onclick=()=>$('pause').className='';
 </script><script src="pause.js"></script><script src="stock.js"></script><script src="gallery.js"></script></body></html>
