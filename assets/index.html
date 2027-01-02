@@ -8,7 +8,7 @@ body{background:#000;color:var(--ink);font:17px/1.3 sans-serif;height:100vh;over
 /* Behind the left side: the weather that is coming, faint enough to read over. */
 #air{position:absolute;left:-14px;top:-14px;bottom:-14px;width:306px;overflow:hidden}/* Shade on top instead of a mask: a mask made the phone draw all of it anew for every frame. */
 #air:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 55%,#000 98%),linear-gradient(transparent 50%,#0006)}
-#air>div{position:absolute;inset:0;animation:come 3s ease-out both}#air i{position:absolute;display:block}
+/* Ends under the black part of the shade: at the very edge a hair of light came through. */#air>div{position:absolute;inset:0 4px 0 0;overflow:hidden;animation:come 3s ease-out both}#air i{position:absolute;display:block}
 @keyframes come{from{opacity:0}}@keyframes fall{to{transform:translate(-120px,480px)}}@keyframes blow{to{transform:translate(360px,0)}}@keyframes sway{to{transform:translate(0,240px)}}@keyframes flash{0%,91%,94%,100%{opacity:0}92%,95%{opacity:.5}}
 body.empty #air *,body.night #air *{animation-play-state:paused}
 #left{position:relative;display:flex;flex-direction:column;min-height:0;min-width:0}
@@ -18,7 +18,7 @@ body.empty #air *,body.night #air *{animation-play-state:paused}
 #look img{height:128px;flex:none}
 #look .small{font-size:23px;line-height:1.15;color:var(--soft)}
 /* Nothing changes for hours: no phrase and no line, the figure and the degrees take their place. */
-#left.still #look{flex:1;gap:16px}#left.still #look img{height:188px}#left.still #deg{font-size:66px}#left.still #look .small{font-size:25px}#left.still #look .next{font-size:22px}#left.still #stage,#left.still #dots{display:none}
+/* The clothes stand below the figure, over the whole width: beside it a long word ran into the card. */#left.still #look{flex:1;display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-content:center}#left.still #look>div{display:contents}#left.still #look img{height:176px;grid-row:1/3}#left.still #look .next{align-self:end}#left.still #look:has(.small:not(.next)+.small) img{height:140px}#left.still #deg{align-self:start}#left.still #look .small:not(.next){grid-column:1/-1;margin-top:6px;white-space:nowrap}#left.still #deg{font-size:66px}#left.still #look .small{font-size:27px}#left.still #look .next{font-size:22px}#left.still #stage,#left.still #dots{display:none}
 #clock{grid-column:1/3;font:800 77px/.87 sans-serif;letter-spacing:-4px;margin-left:-4px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #date{white-space:nowrap;font-size:25px;line-height:1.1;color:var(--soft)}
 #stage{flex:1;min-height:0;position:relative;margin-top:14px}
