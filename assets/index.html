@@ -35,7 +35,7 @@ body.empty #air *,body.night #air *{animation-play-state:paused}
 #map .town{position:absolute;inset:auto;font-size:15px;color:#cdbfa9;transform:translate(7px,-50%);white-space:nowrap;text-shadow:0 0 4px #000}
 #map .town:before{content:'';position:absolute;left:-9px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:2px;background:#cdbfa9}
 #map .home{color:var(--ink);font-size:18px;font-weight:600;transform:translate(10px,-50%)}#map .home:before{display:none}
-#map .frame{opacity:0}#map .frame.on{opacity:.85}
+#map .frame{opacity:.85}
 #pin{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:5px;background:var(--ink);box-shadow:0 0 0 4px #0008}
 #when{position:absolute;left:14px;top:8px;font-size:22px;font-weight:600;text-shadow:0 0 6px #000}
 #credit{white-space:nowrap;position:absolute;right:12px;bottom:6px;font-size:9px;color:var(--soft)}
@@ -133,6 +133,8 @@ body.night #night{display:flex}
 #track .item .main>div:nth-child(2),#track .genre div,#alert.tall .what{text-wrap:balance}
 #track .mac.waits .main>div:nth-child(2){white-space:pre-line}#track .gram{--edge:232,104,168}#track .gram .mark{color:#f07ab4}#track .tube{--edge:255,92,92}#track .tube .mark{color:#ff6a6a}#track .numbers .main>div:nth-child(2){display:block;overflow:visible;text-wrap:nowrap}#track .numbers .main>div:nth-child(2)>div{margin-bottom:10px}.number{font:800 74px/1.02 sans-serif;letter-spacing:-3px}.what{font-size:28px;line-height:1.15;font-weight:500}
 #track .review.lines .main>div:nth-child(2)>div>div:first-child{width:auto}#track .review.lines .main>div:nth-child(2)>div>div:last-child{white-space:nowrap}
+/* The line on top keeps its place; the words stand in the middle of what is left. */
+#track .item:not(.lines,.numbers) .main{display:flex;flex-direction:column;min-height:100%}#track .item:not(.lines,.numbers) .main>div{flex:none}#track .item:not(.lines,.numbers) .main>div:nth-child(2){margin-top:auto}#track .item:not(.lines,.numbers) .main>div:last-child{margin-bottom:auto}
 #track .app.on{visibility:visible;opacity:1;z-index:1}#track .app.off{visibility:visible;opacity:1}
 /* Said to every part as well: the phone's browser now and then doesn't hand the visibility down, and the words stayed hidden on a visible card. */
 #track .app.on *,#track .app.off *{visibility:visible}
@@ -173,7 +175,7 @@ const PLATFORMS={IOS:'iOS',MAC_OS:'Mac',TV_OS:'TV',VISION_OS:'Vision'};
 const time=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:zone});
 const day=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:zone});
 let apps=[],mail=[],news=[],events=[],holidays=[],chats=[],mac=[],power=[],fed=false,built='';
-let zone='Europe/Madrid',place=null,wx=null,cards=[],at=0,frames=[],frame=0;
+let zone='Europe/Madrid',place=null,wx=null,cards=[],at=0;
 let updated=0,note='',offline=false;
 function foot(){
   const when=updated?(day(updated)===day(Date.now())?'':day(updated)+', ')+time(updated):'';
@@ -762,31 +764,35 @@ function curve(){
   $('curve').insertAdjacentHTML('beforeend',`<svg viewBox="0 0 ${W} ${H}" style="height:${H}px"><defs><linearGradient id="tone" gradientUnits="userSpaceOnUse" x1="0" x2="${W}" y1="0" y2="0">${stops}</linearGradient></defs><path d="${d}" fill="none" stroke="url(#tone)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>${past}${wetPath}${drops}${out}</svg>`);
 }
 const TOWNS=[['Barcelona',41.39,2.17],['Girona',41.98,2.82],['Tarragona',41.12,1.25],['Lleida',41.62,.62],['Zaragoza',41.65,-.89],['Andorra',42.51,1.52],['Perpignan',42.69,2.89],['Castelló',39.99,-.04]];
+let sentMap=null,asked='',drawn='';
+/** The screen stands upright for a moment after the start: a map made for that size is made again. */
+new ResizeObserver(()=>{if(sentMap&&place)radar(sentMap)}).observe($('rain'));
 function radar(r){
-  const w=$('rain').clientWidth,h=$('rain').clientHeight,la=place.lat*Math.PI/180;
+  sentMap=r;const w=$('rain').clientWidth,h=$('rain').clientHeight;if(!w||!h)return;const la=place.lat*Math.PI/180;
   // Radar tiles are zoom 6; the base map takes zoom 7 at half size, so it stays sharp and lines up.
   const layer=(cls,Z,S,url)=>{const d=el(cls),N=2**Z*S,L=(place.lon+180)/360*N-w/2,T=(1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*N-h/2;
     for(let x=Math.floor(L/S);x*S<L+w;x++)for(let y=Math.floor(T/S);y*S<T+h;y++){const i=new Image();i.src=url(x,y);i.style.cssText=`left:${x*S-L}px;top:${y*S-T}px;width:${S}px;height:${S}px`;d.append(i)}return d};
   const past=(r.radar&&r.radar.past)||[],last=past[past.length-1],rain=f=>layer('frame',6,256,(x,y)=>`${r.host}${f.path}/512/6/${x}/${y}/2/1_1.png`);
-  const dry=()=>{rainy=false;frames=[];$('map').replaceChildren();deck()};if(!last)return dry();
-  // First only the newest picture: the map and the two hours before it are fetched when there is rain on it.
+  const dry=()=>{rainy=false;drawn='';$('map').replaceChildren();deck()};if(!last)return dry();const key=[last.time,w,h].join();asked=key;if(key===drawn)return;
+  // First only the newest picture: the map under it is fetched when there is rain on it.
   Promise.all([...rain(last).children].map(i=>new Promise(ok=>{const c=new Image();c.crossOrigin='anonymous';c.onload=()=>ok([c,i]);c.onerror=()=>ok(null);c.src=i.src}))).then(all=>{
     const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');
     all.filter(Boolean).forEach(([c,i])=>g.drawImage(c,parseFloat(i.style.left),parseFloat(i.style.top),256,256));
     const d=g.getImageData(0,0,w,h).data;let n=0,near=0;
     // Nearby is about 130 km around: 70 points of the map.
     for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(Math.hypot(x-w/2,y-h/2)<70){near++;if(d[(y*w+x)*4+3]>40)n++}
-    share=n/near;if(share<=.01)return dry();
+    if(asked!==key)return;share=n/near;if(share<=.01)return dry();
     const X=o=>(o+180)/360*64*256,Y=a=>{a*=Math.PI/180;return(1-Math.log(Math.tan(a)+1/Math.cos(a))/Math.PI)/2*64*256};
     const towns=TOWNS.filter(([n,a,o])=>{const x=X(o)-X(place.lon)+w/2,y=Y(a)-Y(place.lat)+h/2;return x>6&&x<w-n.length*9-12&&y>46&&y<h-30}).map(([n,a,o])=>{const e=el('town'+(n===place.city?' home':''),n);e.style.left=X(o)-X(place.lon)+w/2+'px';e.style.top=Y(a)-Y(place.lat)+h/2+'px';return e});
-    frames=past.map(f=>({time:f.time,node:rain(f)}));frame=0;$('map').replaceChildren(layer('base',7,128,(x,y)=>`https://tile.openstreetmap.org/7/${x}/${y}.png`),...frames.map(f=>f.node),...towns);
-    rainy=true;deck()}).catch(e=>console.warn('radar',e));
+    // Everything is fetched and ready before it takes the place of the old map: nobody sees it load.
+    const fresh=[layer('base',7,128,(x,y)=>`https://tile.openstreetmap.org/7/${x}/${y}.png`),rain(last)];
+    return Promise.all(fresh.flatMap(d=>[...d.children]).map(i=>i.decode().then(()=>true,()=>false))).then(done=>{
+      if(asked!==key||done.filter(Boolean).length<done.length*.8)return;
+      $('map').replaceChildren(...fresh,...towns);$('when').textContent='Rain nearby';drawn=key;rainy=true;deck()})}).catch(e=>console.warn('radar',e));
 }
-let hold=0,rainy=false,share=0;
-setInterval(()=>{if(!frames.length||cards[at]!=='rain')return;
-  if(frame===frames.length-1&&hold++<4)return;hold=0;frame=(frame+1)%frames.length;
-  frames.forEach((f,i)=>f.node.classList.toggle('on',i===frame));$('when').textContent='Rain · '+time(frames[frame].time*1000)},500);
-/* Ten seconds of the map, then forty of the clothes and the line. */let tenth=0;setInterval(()=>{const map=++tenth%5===0&&rainy;if(map){frame=-1;hold=0}go(map?cards.indexOf('rain'):0)},10000);setInterval(()=>{if(wx){sky();look();curve()}foot()},60000);
+let rainy=false,share=0;
+/* Ten seconds of the map every two minutes; the rest of the time the clothes and the line. */
+let tenth=0;setInterval(()=>go(++tenth%12===0&&rainy?cards.indexOf('rain'):0),10000);setInterval(()=>{if(wx){sky();look();curve()}foot()},60000);
 function setOffline(){offline=true;if(!updated)$('track').textContent='No data yet';foot()}
 clock();setInterval(()=>{clock();hourly();evenings();sunday()},1000);setInterval(listen,5000);$('pause').onclick=()=>$('pause').className='';
 </script><script src="pause.js"></script><script src="stock.js"></script><script src="gallery.js"></script></body></html>
