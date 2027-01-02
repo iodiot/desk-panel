@@ -9,7 +9,23 @@ import java.time.*;
 public final class Morning extends BroadcastReceiver {
     static final LocalTime NIGHT_FROM = LocalTime.of(22, 0), NIGHT_TO = LocalTime.of(6, 0);
 
-    static boolean night() {
+    /** A touch at night lights the whole panel: for ten minutes, and from four o'clock on until the day begins. */
+    private static final LocalTime EARLY_BIRD = LocalTime.of(4, 0);
+    private static final long GLANCE = 10 * 60_000;
+    private static volatile long litUntil;
+
+    static void touched() {
+        if (!dark()) return;
+        LocalTime t = LocalTime.now(ZoneId.of(Store.ZONE));
+        boolean up = !t.isBefore(EARLY_BIRD) && t.isBefore(NIGHT_TO);
+        litUntil = SystemClock.elapsedRealtime() + (up ? Duration.between(t, NIGHT_TO).toMillis() + 60_000 : GLANCE);
+    }
+
+    /** Night, unless somebody has just touched the panel. */
+    static boolean night() { return dark() && SystemClock.elapsedRealtime() > litUntil; }
+
+    /** Night by the clock. */
+    static boolean dark() {
         LocalTime t = LocalTime.now(ZoneId.of(Store.ZONE));
         return NIGHT_FROM.isAfter(NIGHT_TO) ? !t.isBefore(NIGHT_FROM) || t.isBefore(NIGHT_TO) : !t.isBefore(NIGHT_FROM) && t.isBefore(NIGHT_TO);
     }

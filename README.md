@@ -18,7 +18,9 @@ Turns a spare Android phone into a desk display: clock, weather, what to wear, a
 - **What to watch:** each day a series from Netflix, one from Apple TV and a film from either, all recent and well rated, with the poster and a line about the story. Nothing comes twice while there is something new.
 - **Sunday, 21:20:** one sentence that holds the week against the one before.
 - **Pictures in messages:** an upright picture takes the sides in its own colours and moves slowly closer, from top to bottom and back.
+- **Night:** from 22:00 to 6:00 only a dim clock. A touch lights the whole panel for ten minutes, and after 4:00 until the day begins.
 - **YouTube:** put a channel's ID (UC…) into `files/youtube.txt` on the phone, and a card shows its views of the last 24 hours and in all, films and Shorts together. No key: the panel counts the public pages once an hour and remembers.
+- **Instagram:** a profile's name in `files/instagram.txt`, and a card shows its followers and how many came in the last 24 hours. Instagram tells views only to the owner.
 - **Links in messages:** never an address, but what it leads to: the picture and the title its page offers for previews, asked without cookies or an account. Links that confirm, sign in or unsubscribe, and addresses in the home network, are not opened.
 - **Alerts:** a private message, an App Store decision, a finished session or an event in 15 minutes fills the screen with a soft thump: a session for 10 seconds, the rest for half a minute.
 - **Every hour**, from 7:00 to 21:00: a minute with a quote, a formula or a piece of code. Over a thousand are built in (`assets/stock.js`), enough for ten weeks without a repeat.

@@ -84,7 +84,7 @@ final class Store {
             .put("place", new JSONObject().put("city", CITY).put("zone", ZONE).put("lat", LAT).put("lon", LON))
             .put("weather", optional(WEATHER, "weather")).put("radar", optional(RADAR, "radar"))
             .put("reviews", new JSONArray(reviews.subList(0, Math.min(4, reviews.size()))))
-            .put("past", Past.today(dir)).put("watch", Watch.today(dir)).put("tube", Tube.today(dir)).put("connected", keyed).put("note", note == null ? "" : note).put("updated", System.currentTimeMillis());
+            .put("past", Past.today(dir)).put("watch", Watch.today(dir)).put("tube", Tube.today(dir)).put("gram", Gram.today(dir)).put("connected", keyed).put("note", note == null ? "" : note).put("updated", System.currentTimeMillis());
     }
 
     /** The shop counts stars country by country: one request for each, all apps at once. */

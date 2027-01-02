@@ -158,8 +158,17 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private boolean waking;
+
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
-        if (e.getActionMasked() == MotionEvent.ACTION_DOWN && ready && !empty && !Morning.night()) {
+        // The touch that lights the night does nothing else, and no touch speaks aloud at night.
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            waking = Morning.night();
+            Morning.touched();
+            if (waking) { Presence.here(); seen = SystemClock.elapsedRealtime(); main.removeCallbacks(tick); tick.run(); light(); }
+        }
+        if (waking) return true;
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN && ready && !empty && !Morning.dark()) {
             float k = getResources().getDisplayMetrics().density;
             web.evaluateJavascript("hushed(" + e.getX() / k + "," + e.getY() / k + ")", hushed -> { if ("false".equals(hushed)) sounds.touch(); });
         }
