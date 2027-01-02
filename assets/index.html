@@ -134,7 +134,8 @@ body.night #night{display:flex}
 #track .watch .genre{font-size:32px;line-height:1.2;margin-top:12px;color:var(--soft)}#track .watch .main>div:nth-child(2){font-weight:600}
 #track .shot.watch>img{object-position:50% 20%}#track .shot .genre{max-width:60%}
 #track .item .main>div:nth-child(2),#track .genre div,#alert.tall .what{text-wrap:balance}
-#track .mac.waits .main>div:nth-child(2){white-space:pre-line}#track .review.lines .main>div:nth-child(2)>div>div:first-child{width:auto}#track .review.lines .main>div:nth-child(2)>div>div:last-child{white-space:nowrap}
+#track .mac.waits .main>div:nth-child(2){white-space:pre-line}#track .tube{--edge:255,92,92}#track .tube .mark{color:#ff6a6a}#track .numbers .main>div:nth-child(2){display:block;overflow:visible;text-wrap:nowrap}#track .numbers .main>div:nth-child(2)>div{margin-bottom:10px}.number{font:800 74px/1.02 sans-serif;letter-spacing:-3px}.what{font-size:28px;line-height:1.15;font-weight:500}
+#track .review.lines .main>div:nth-child(2)>div>div:first-child{width:auto}#track .review.lines .main>div:nth-child(2)>div>div:last-child{white-space:nowrap}
 #track .app.on{visibility:visible;opacity:1;z-index:1}#track .app.off{visibility:visible;opacity:1}
 #week{position:fixed;inset:0;z-index:4;background:#000;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility .4s}#week.on{opacity:1;visibility:visible;pointer-events:auto}
 #week .sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:12px 44px;will-change:transform,opacity}#week>*:not(.sheet){z-index:2}
@@ -190,7 +191,7 @@ function clock(){
 }
 function render(json,fresh){
   const d=JSON.parse(json);updated=d.updated;note=d.note;offline=false;
-  watchApps(apps,d.apps||[]);apps=d.apps||[];news=d.news||[];watchReviews(d.reviews||[]);past=d.past||null;picks=d.watch||[];holidays=d.holidays||[];
+  watchApps(apps,d.apps||[]);apps=d.apps||[];news=d.news||[];watchReviews(d.reviews||[]);past=d.past||null;picks=d.watch||[];tube=d.tube||null;holidays=d.holidays||[];
   place=d.place;wx=d.weather||null;if(place)zone=place.zone;
   if(wx){sky();look();curve()}
   if(d.radar&&place)radar(d.radar);
@@ -441,7 +442,7 @@ function setLive(t,m,b){chats=JSON.parse(t);mac=JSON.parse(m);power=JSON.parse(b
 const when=t=>day(t)===day(Date.now())?time(t):day(t);
 /** Messages, letters and posts of the days before stay in the list until ten in the morning; after that only today's are there. */
 const OLD_UNTIL=10,current=t=>day(t)===day(Date.now())||+time(Date.now()).slice(0,2)<OLD_UNTIL;
-const ICONS={event:'<rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M3 10h18M8 2.500V7M16 2.500V7" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+const ICONS={tube:'<rect x="2" y="5" width="20" height="14" rx="4.500" fill="currentColor"/><path d="M10 8.800v6.400l5.600-3.200z" fill="#000"/>',event:'<rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M3 10h18M8 2.500V7M16 2.500V7" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
   holiday:'<path d="m12 2.500 2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.500l-5.900 3.200 1.200-6.600L2.500 9.500l6.600-.900z" fill="currentColor"/>',
   chat:'<path d="M3 11.500 21 4l-3.200 16-5.600-4.300-3 3-.7-5.200L17 7.500 6.600 13z" fill="currentColor"/>',
   mail:'<rect x="2.500" y="5" width="19" height="14" rx="2.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3.500 7 8.500 6.500L20.500 7" fill="none" stroke="currentColor" stroke-width="2"/>',
@@ -488,7 +489,7 @@ const mailRow=m=>item('mail'+(m.rank===2?' safety':''),m.from,m.subject,when(m.t
 /** Spotify: what is playing; a touch stops it or goes on. */
 let tune={on:'off'};
 /** Reviews of the last month; a new one fills the screen once. */
-let reviews=[],past=null,picks=[],read=null;
+let tube=null,reviews=[],past=null,picks=[],read=null;
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 function watchReviews(list){const id=r=>r.app+r.date+r.title;
   if(read)list.filter(r=>!read.has(id(r))&&Date.now()-Date.parse(r.date)<3*864e5).forEach(r=>announce({id:'review:'+id(r),who:r.app+' · '+stars(r.stars),what:r.title+(r.text?'. '+r.text:''),glow:r.stars>3?GLOW.good:r.stars>2?GLOW.wait:GLOW.bad}));
@@ -534,6 +535,12 @@ function watchRow(p){
   const row=item('watch',p.service?p.service+' film':p.kind,p.title,''),kind=(p.about||'').split(' · ').pop();
   const more=el('genre');[p.rating?'★ '+p.rating.toFixed(1):'',kind].filter(Boolean).forEach(x=>more.append(el('',tie(x))));row.querySelector('.main').append(more);
   return pictured(row,p.image,(p.image||'').replace('/medium_portrait/','/original_untouched/').replace(/\/\d+px-/,'/500px-'))}
+/** The YouTube channel: what came in the last day, and everything so far, films and Shorts together. */
+function tubeRow(t){
+  const row=item('tube numbers',t.name,'',''),box=row.querySelector('.main').lastChild,n=v=>v.toLocaleString('en-US'),pair=(v,what)=>{const c=el('');c.append(el('number',v),el('what',what));box.append(c)};
+  // Before a whole day has been counted it says since when.
+  if(t.since)pair('+'+n(t.fresh),t.at-t.since>20*36e5?'last 24 hours':'since '+time(t.since));
+  pair(n(t.total),'views in all');return pictured(row,t.image)}
 /** One day a Spanish word, the next a day in the past. */
 const daily=()=>past&&past.date===iso(Date.now())&&Math.floor(Date.parse(past.date)/864e5)%2?pastRow():wordRow();
 function tuneRow(){const row=item('tune','Spotify',tune.title?tune.title+(tune.artist?' · '+tune.artist:''):'Play music',tune.on==='playing'?tune.here===false?'on another device':'playing':tune.on==='paused'?'paused':'');return tune.art?pictured(row,pic(tune.art)):row}
@@ -550,8 +557,8 @@ const rowKey=r=>r.className.replace(/ (busy|on|off|shot|wide|alone|own|upright|v
 function build(top){
   if(!apps.length||!fed||held&&!top)return;
   const talks=chats.filter(c=>current(c.time)),posts=news.filter(n=>current(n.time)),fresh=letters(),coming=agenda(),game=court(),seats=tickets(),parcels=orders(),long=sitting();stretch=long>=120?Math.floor(long/30)/2:0;
-  const key=JSON.stringify([holidays.length,tune.title,tune.artist,tune.on,stretch,game,seats,parcels,reviews,past,picks,talks,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(todayLine()),apps,posts,fresh,coming,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
-  const rows=[...talks.map(chatRow),...(SPOTIFY&&tune.on==='playing'?[tuneRow()]:[]),...(stretch?[item('break','Time to stretch',about(stretch*60)+' at the Mac without a break','')]:[]),...fresh.filter(m=>m.rank).map(mailRow),...holidayRows(),...coming.soon.map(eventRow),...seats.map(ticketRow),...(coming.later.length?[laterRow(coming.later)]:[]),...(game?[courtRow(game)]:[]),...macRows(),...reviewRows(),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
+  const key=JSON.stringify([holidays.length,tune.title,tune.artist,tune.on,stretch,game,seats,parcels,reviews,tube,past,picks,talks,mac.map(m=>m.id+m.name+m.busy),power.map(p=>p.name),!!present(todayLine()),apps,posts,fresh,coming,apps.map(fromMail),day(Date.now())]);if(key===built&&!top)return;built=key;
+  const rows=[...talks.map(chatRow),...(SPOTIFY&&tune.on==='playing'?[tuneRow()]:[]),...(stretch?[item('break','Time to stretch',about(stretch*60)+' at the Mac without a break','')]:[]),...fresh.filter(m=>m.rank).map(mailRow),...holidayRows(),...coming.soon.map(eventRow),...seats.map(ticketRow),...(coming.later.length?[laterRow(coming.later)]:[]),...(game?[courtRow(game)]:[]),...macRows(),...reviewRows(),...(tube?[tubeRow(tube)]:[]),...(power.length?[powerRow()]:[]),...(present(todayLine())?[diaryRow()]:[]),
     ...(SPOTIFY&&tune.on!=='playing'?[tuneRow()]:[]),...(parcels.length?[lines('order','Orders',parcels)]:[]),...fresh.filter(m=>!m.rank).map(mailRow),daily(),...picks.map(watchRow),...posts.map(n=>pictured(item('news',n.source,cutTo(n.title,n.image?64:110),when(n.time)),n.image)),...appRows()];
   const t=$('track'),old=t.querySelector('.on'),key0=old&&rowKey(old),was=old?[...t.children].indexOf(old):0,same=old?rows.findIndex(r=>rowKey(r)===key0):0;
   t.className='';t.replaceChildren(...rows);if(!rows.length)return;
@@ -563,7 +570,7 @@ function setFeed(m,e,isLocked){const changed=!fed;fed=true;mail=JSON.parse(m);ev
 function largest(n,fits){let lo=0,hi=n;while(lo<hi){const mid=lo+hi+1>>1;if(fits(mid))lo=mid;else hi=mid-1}fits(lo);return lo}
 /** The card fills its place; the words in it grow as far as all of them fit. */
 function grow(row){
-  const room=$('feed').clientHeight,words=[...row.querySelectorAll('*')],text=row.matches('.item:not(.lines)')&&row.querySelector('.main').children[1];
+  const room=$('feed').clientHeight,words=[...row.querySelectorAll('*')],text=row.matches('.item:not(.lines,.numbers)')&&row.querySelector('.main').children[1];
   const short=e=>e.scrollWidth>e.clientWidth+1&&(/^(level|name|states)$/.test(e.className)||getComputedStyle(e).overflow==='hidden')||e.scrollHeight>e.clientHeight+2&&getComputedStyle(e).webkitLineClamp!=='none';
   let k=1;const tall=()=>row.offsetHeight*k>room,size=v=>row.style.setProperty('--k',k=v);
   row.style.height='auto';size(1);
@@ -583,7 +590,7 @@ function grow(row){
   else{
     // What is too long even at the plain size doesn't hold the rest back.
     const lost=words.filter(short),cut=()=>words.some(e=>!lost.includes(e)&&short(e));
-    largest(row.matches('.diary')||lost.length?2:14,i=>{size(1+i/10);return!tall()&&!cut()})}
+    largest(row.matches('.diary')||lost.length?2:row.matches('.numbers')?6:14,i=>{size(1+i/10);return!tall()&&!cut()})}
   row.style.height='';
 }
 /** Ten seconds for a short card, up to eighteen for a long one. */
