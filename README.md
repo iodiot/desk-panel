@@ -2,13 +2,19 @@
 
 Turns a spare Android phone into a desk display: clock, weather, what to wear, and cards with what matters today, one at a time.
 
-![The panel: clock, weather and a card](docs/panel.png)
+![A message with a picture; on the left the clock, the weather and what to wear](docs/panel.jpg)
 
-![Rain: an umbrella, drops on the line, a session waiting for an answer](docs/rain.png)
+![Rain: an umbrella, drops on the line, sessions waiting for an answer](docs/rain.jpg)
 
-![From 20:00 the left side is about tomorrow](docs/evening.png)
+![From 20:00 the left side is about tomorrow](docs/evening.jpg)
 
-![A message filling the screen](docs/alert.png)
+![A new message fills the screen](docs/alert.jpg)
+
+| What to watch | YouTube | Instagram |
+| --- | --- | --- |
+| ![A film over its poster](docs/film.jpg) | ![Views of a channel](docs/youtube.jpg) | ![Followers of a profile](docs/instagram.jpg) |
+
+People, films and channels in the pictures are invented.
 
 - **Left:** clock, current sky, temperature, a figure dressed for the weather, and a line for the next hours that says what changes and when. From 20:00 it is about tomorrow. A rain radar joins in when there is rain nearby.
 - **Right:** unread Telegram chats, public holidays, calendar, open Claude Code sessions, battery levels of the Mac and its headphones, unread mail, a Spanish word of the day, posts of public Telegram channels, and App Store status. One card at a time, 10 to 18 seconds each, each turning into the next. Swipe to go on or back.
