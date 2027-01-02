@@ -18,20 +18,18 @@ body.empty #air *,body.night #air *{animation-play-state:paused}
 #look img{height:128px;flex:none}
 #look .small{font-size:23px;line-height:1.15;color:var(--soft)}
 /* Nothing changes for hours: no phrase and no line, the figure and the degrees take their place. */
-/* The clothes stand below the figure, over the whole width: beside it a long word ran into the card. */#left.still #look{flex:1;display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-content:center}#left.still #look>div{display:contents}#left.still #look img{height:176px;grid-row:1/3}#left.still #look .next{align-self:end}#left.still #look:has(.small:not(.next)+.small) img{height:140px}#left.still #deg{align-self:start}#left.still #look .small:not(.next){grid-column:1/-1;margin-top:6px;white-space:nowrap}#left.still #deg{font-size:66px}#left.still #look .small{font-size:27px}#left.still #look .next{font-size:22px}#left.still #stage,#left.still #dots{display:none}
+/* The clothes stand below the figure, over the whole width: beside it a long word ran into the card. */#left.still #look{flex:1;display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-content:center}#left.still #look>div{display:contents}#left.still #look img{height:176px;grid-row:1/3}#left.still #look .next{align-self:end}#left.still #look:has(.small:not(.next)+.small) img{height:140px}#left.still #deg{align-self:start}#left.still #look .small:not(.next){grid-column:1/-1;margin-top:6px;white-space:nowrap}#left.still #deg{font-size:66px}#left.still #look .small{font-size:27px}#left.still #look .next{font-size:22px}#left.still #stage{display:none}
 #clock{grid-column:1/3;font:800 77px/.87 sans-serif;letter-spacing:-4px;margin-left:-4px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #date{white-space:nowrap;font-size:25px;line-height:1.1;color:var(--soft)}
 #stage{flex:1;min-height:0;position:relative;margin-top:14px}
 .card{position:absolute;inset:0;opacity:0;transition:opacity 1s;display:flex;flex-direction:column}
 .card.on{opacity:1}
-#dots:empty{display:none}#dots{display:flex;gap:7px;height:6px;margin-top:12px}
-#dots i{width:6px;height:6px;border-radius:3px;background:var(--line)}#dots i.on{background:var(--soft)}
 #deg{white-space:nowrap;font:800 66px/1 sans-serif;letter-spacing:-3px;margin-bottom:4px}
 #curve{justify-content:flex-end}
 .headline{white-space:nowrap;font-size:30px;line-height:1.12;font-weight:600;padding-bottom:6px;color:var(--ink)}
 #curve>svg{width:100%;overflow:visible}
 .rain{color:var(--rain)}
-/* The map takes its turn over the figure and the line: in what the line has alone it was a strip nobody could read. */#rain{top:124px;bottom:18px;z-index:1;border-radius:20px;overflow:hidden;background:#0b0b0b}
+/* The map takes its turn over the figure and the line: in what the line has alone it was a strip nobody could read. */#rain{top:124px;bottom:0;z-index:1;border-radius:20px;overflow:hidden;background:#0b0b0b}
 #map,#map div{position:absolute;inset:0}#map img{position:absolute;width:256px;height:256px}
 #map .base{filter:url(#duo)}
 #map .town{position:absolute;inset:auto;font-size:15px;color:#cdbfa9;transform:translate(7px,-50%);white-space:nowrap;text-shadow:0 0 4px #000}
@@ -162,7 +160,7 @@ body.night #night{display:flex}
 <div id="left"><div id="top"><div id="clock"></div><div id="date"></div><div id="sky"></div></div><div id="look"></div>
 <div id="stage">
 <div class="card" id="curve"></div>
-</div><div class="card" id="rain"><div id="map"></div><div id="pin"></div><div id="when"></div><div id="credit">© OpenStreetMap · RainViewer</div></div><div id="dots"></div></div>
+</div><div class="card" id="rain"><div id="map"></div><div id="pin"></div><div id="when"></div><div id="credit">© OpenStreetMap · RainViewer</div></div></div>
 <div id="right"><div id="feed"><div id="track" class="small">Loading…</div></div><div id="foot" class="small"></div></div></div>
 <div id="pause"></div><div id="week"></div><div id="empty"></div><div id="night"></div><div id="alert"><div class="who"></div><div class="what"></div><div class="left"></div></div>
 <script>
@@ -623,7 +621,7 @@ const flip=d=>{const all=[...$('track').children];deal(all.findIndex(r=>r.classL
 /** Under an alert or a full page, at night and in an empty room no card goes by unseen. */
 const covered=()=>showing||held||/night|empty/.test(document.body.className)||$('pause').classList.contains('on')||$('week').classList.contains('on');
 function wait(row){clearTimeout(turning);turning=setTimeout(function go(){if(covered())turning=setTimeout(go,3000);else flip(1)},Math.min(18,10+row.textContent.length/25)*1000)}
-/** The place changes when the screen turns at the start, and when the dots or the line below appear: what was measured is measured again. */
+/** The place changes when the screen turns at the start, and when the line below appears: what was measured is measured again. */
 new ResizeObserver(()=>{if(wx)curve()}).observe($('stage'));
 new ResizeObserver(()=>{const row=$('track').querySelector('.on');if(row)grow(row)}).observe($('feed'));
 /** A swipe up or left brings the next card, down or right the one before. */
@@ -635,10 +633,9 @@ const lift=e=>{
 $('feed').addEventListener('pointerup',lift);$('feed').addEventListener('pointercancel',lift);
 function deck(){
   const id=cards[at];cards=[wx&&'curve',rainy&&'rain'].filter(Boolean);
-  $('dots').replaceChildren(...(cards.length>1?cards:[]).map(()=>document.createElement('i')));go(Math.max(0,cards.indexOf(id)));
+  go(Math.max(0,cards.indexOf(id)));
 }
-function go(n){at=cards.length?n%cards.length:0;document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.id===cards[at]));
-  [...$('dots').children].forEach((x,i)=>x.classList.toggle('on',i===at))}
+function go(n){at=cards.length?n%cards.length:0;document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.id===cards[at]))}
 /** The sky right now. Rain, snow and storms come first, then a strong wind, then clouds. */
 function skyKind(code,wind){return code>=95?'storm':code>=71&&code<=77||code===85||code===86?'snow':code>=51?'rain':wind>=8?'wind':code>=45?'fog':code===3?'cloud':code>=1?'partly':'clear'}
 function skyIcon(kind,day){
