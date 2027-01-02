@@ -118,7 +118,7 @@ body.night #night{display:flex}
 #track .item .head{color:var(--ink);font-weight:500}#track .item.mac.waits .head{color:inherit;font-weight:600}
 #track .item .main>div:first-child{font-size:calc(var(--h,38px)/var(--k,1));gap:calc(12px/var(--k,1));line-height:1.2;margin-bottom:calc(6px/var(--k,1))}#track .item .main>div:first-child>*{font-size:inherit}#track .item .mark{font-size:calc(var(--h,38px)/var(--k,1))}#track .item .mark svg{width:calc(48px/var(--k,1));height:calc(48px/var(--k,1))}
 #track .app:not(.item,.power,.diary){flex-direction:column;justify-content:center;align-items:stretch}#track .app:not(.item,.power,.diary) .main{flex:none}#track .app:not(.item,.power,.diary) .states{text-align:left;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:baseline;font-size:29px;margin-top:14px;white-space:nowrap}#track .app:not(.item,.power,.diary) .states .small{font-size:23px}
-#track .lines .main>div:nth-child(2)>div{align-items:baseline;margin-top:5px}#track .lines .main>div:nth-child(2)>div>div:last-child{white-space:normal;overflow-wrap:break-word;min-width:0}
+#track .lines .main>div:nth-child(2)>div{align-items:baseline;margin-top:5px}#track .lines .main>div:nth-child(2)>div>div:last-child{white-space:normal;overflow-wrap:break-word;min-width:0}#track .lines.sizing .main>div:nth-child(2)>div>div:last-child{overflow-wrap:normal}
 /* Only the top left corner is drawn: its lines and its colour die away to the right and down, where the stand covers the screen. */
 #track .app{background:radial-gradient(100% 100% at 0 0,rgba(var(--edge),.3),rgba(var(--edge),.17) 40%,rgba(var(--edge),.06) 72%,transparent);box-shadow:none;align-items:flex-start}
 #track .app:before{display:block;padding:calc(3px/var(--k,1));background:radial-gradient(100% 100% at 0 0,rgba(var(--edge),1),rgba(var(--edge),.75) 35%,rgba(var(--edge),.25) 70%,transparent 96%)}
@@ -134,7 +134,7 @@ body.night #night{display:flex}
 #track .mac.waits .main>div:nth-child(2){white-space:pre-line}#track .gram{--edge:232,104,168}#track .gram .mark{color:#f07ab4}#track .tube{--edge:255,92,92}#track .tube .mark{color:#ff6a6a}#track .numbers .main>div:nth-child(2){display:block;overflow:visible;text-wrap:nowrap}#track .numbers .main>div:nth-child(2)>div{margin-bottom:10px}.number{font:800 74px/1.02 sans-serif;letter-spacing:-3px}.what{font-size:28px;line-height:1.15;font-weight:500}
 #track .review.lines .main>div:nth-child(2)>div>div:first-child{width:auto}#track .review.lines .main>div:nth-child(2)>div>div:last-child{white-space:nowrap}
 /* The line on top keeps its place; the words stand in the middle of what is left. */
-#track .item:not(.lines,.numbers) .main{display:flex;flex-direction:column;min-height:100%}#track .item:not(.lines,.numbers) .main>div{flex:none}#track .item:not(.lines,.numbers) .main>div:nth-child(2){margin-top:auto}#track .item:not(.lines,.numbers) .main>div:last-child{margin-bottom:auto}
+#track .item:not(.numbers) .main{display:flex;flex-direction:column;min-height:100%}#track .item:not(.numbers) .main>div{flex:none}#track .item:not(.numbers) .main>div:nth-child(2){margin-top:auto}#track .item:not(.numbers) .main>div:last-child{margin-bottom:auto}
 #track .app.on{visibility:visible;opacity:1;z-index:1}#track .app.off{visibility:visible;opacity:1}
 /* Said to every part as well: the phone's browser now and then doesn't hand the visibility down, and the words stayed hidden on a visible card. */
 #track .app.on *,#track .app.off *{visibility:visible}
@@ -552,7 +552,7 @@ function playPause(){try{music.toggle()}catch(e){console.warn('music',e)}[400,15
 function appRows(){
   const loud=a=>a.versions&&a.versions.some(v=>['wait','bad','calm'].includes((STATES[v.state]||[])[1])||v.state.startsWith('PENDING'))||fromMail(a).length||a.released&&Date.now()-Date.parse(a.released)<864e5;
   return apps.filter(loud).map(appRow)}
-const rowKey=r=>r.className.replace(/ (busy|on|off|shot|wide|alone|own|upright|veil|dim)\b/g,'')+'|'+((r.querySelector('.main')||r).children[1]||r).textContent;
+const rowKey=r=>r.className.replace(/ (busy|on|off|shot|wide|alone|own|upright|veil|dim|sizing)\b/g,'')+'|'+((r.querySelector('.main')||r).children[1]||r).textContent;
 /** The cards lie on one another and take turns. A changed list keeps the card on the screen; a new message comes first. */
 function build(top){
   if(!apps.length||!fed||held&&!top)return;
@@ -571,9 +571,11 @@ function largest(n,fits){let lo=0,hi=n;while(lo<hi){const mid=lo+hi+1>>1;if(fits
 /** The card fills its place; the words in it grow as far as all of them fit. */
 function grow(row){
   const room=$('feed').clientHeight,words=[...row.querySelectorAll('*')],text=row.matches('.item:not(.lines,.numbers)')&&row.querySelector('.main').children[1];
-  const short=e=>e.scrollWidth>e.clientWidth+1&&(/^(level|name|states)$/.test(e.className)||getComputedStyle(e).overflow==='hidden')||e.scrollHeight>e.clientHeight+2&&getComputedStyle(e).webkitLineClamp!=='none';
+  const cells=row.matches('.lines')?[...row.querySelectorAll('.main>div:nth-child(2)>div>div:last-child')]:[];
+  const short=e=>e.scrollWidth>e.clientWidth+1&&(/^(level|name|states)$/.test(e.className)||cells.includes(e)||getComputedStyle(e).overflow==='hidden')||e.scrollHeight>e.clientHeight+2&&getComputedStyle(e).webkitLineClamp!=='none';
   let k=1;const tall=()=>row.offsetHeight*k>room,size=v=>row.style.setProperty('--k',k=v);
-  row.style.height='auto';size(1);
+  // While a list is measured its words don't break: a size at which one would have to is too large.
+  row.classList.add('sizing');row.style.height='auto';size(1);
   // A long name on top gives way a little before it is cut.
   const head=row.querySelector('.head');if(head)for(const h of [38,35,32,29,26]){row.style.setProperty('--h',h+'px');if(head.scrollWidth<=head.clientWidth+1)break;if(h===26)row.style.setProperty('--h','32px')}
   // A name that runs over the bright part of a picture gets a darker strip below it.
@@ -591,7 +593,7 @@ function grow(row){
     // What is too long even at the plain size doesn't hold the rest back.
     const lost=words.filter(short),cut=()=>words.some(e=>!lost.includes(e)&&short(e));
     largest(row.matches('.diary')||lost.length?2:row.matches('.numbers')?6:14,i=>{size(1+i/10);return!tall()&&!cut()})}
-  row.style.height='';
+  row.classList.remove('sizing');row.style.height='';
 }
 /** Ten seconds for a short card, up to eighteen for a long one. */
 let held=false,press=null,turning;
